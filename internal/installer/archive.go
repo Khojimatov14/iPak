@@ -17,6 +17,11 @@ const MaxFiles = 10000
 
 // Only ordinary directories/files are accepted; links, devices and traversal are rejected.
 func extract(r io.Reader, dest string) error {
+	root, err := os.OpenRoot(dest)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
 	gz, err := gzip.NewReader(r)
 	if err != nil {
 		return err
@@ -62,16 +67,22 @@ func extract(r io.Reader, dest string) error {
 		if count >= MaxFiles {
 			return fmt.Errorf("too many archive entries")
 		}
+		if !filepath.IsLocal(h.Name) {
+			return fmt.Errorf("non-local archive path %q", h.Name)
+		}
 		name := strings.TrimSuffix(h.Name, "/")
 		clean := path.Clean(name)
 		if name == "" || (clean == "." || clean == "..") || clean != name || path.IsAbs(name) || strings.Contains(name, "\\") || strings.HasPrefix(name, "../") || seen[name] {
 			return fmt.Errorf("unsafe or duplicate archive path %q", h.Name)
 		}
 		seen[name] = true
-		target := filepath.Join(dest, filepath.FromSlash(name))
+		target, err := filepath.Localize(name)
+		if err != nil {
+			return fmt.Errorf("invalid local archive path: %w", err)
+		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(target, 0755); err != nil {
+			if err := root.MkdirAll(target, 0755); err != nil {
 				return err
 			}
 		case tar.TypeReg, tar.TypeRegA:
@@ -79,14 +90,14 @@ func extract(r io.Reader, dest string) error {
 				return fmt.Errorf("archive expanded size limit exceeded")
 			}
 			total += h.Size
-			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+			if err := root.MkdirAll(filepath.Dir(target), 0755); err != nil {
 				return err
 			}
 			mode := os.FileMode(0644)
 			if h.Mode&0111 != 0 {
 				mode = 0755
 			}
-			f, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+			f, err := root.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 			if err != nil {
 				return err
 			}

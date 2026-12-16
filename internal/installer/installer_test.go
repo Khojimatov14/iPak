@@ -326,3 +326,28 @@ func TestInvalidExecutableDoesNotActivate(t *testing.T) {
 		t.Fatal("invalid binary installed")
 	}
 }
+
+func TestExtractionCannotFollowExistingDirectorySymlinkOutsideRoot(t *testing.T) {
+	for _, kind := range []byte{tar.TypeReg, tar.TypeDir} {
+		t.Run(string(kind), func(t *testing.T) {
+			dest := t.TempDir()
+			outside := t.TempDir()
+			if err := os.Symlink(outside, filepath.Join(dest, "bin")); err != nil {
+				t.Fatal(err)
+			}
+			header := &tar.Header{Name: "bin/escape", Mode: 0755, Typeflag: kind}
+			var content []byte
+			if kind == tar.TypeReg {
+				content = []byte("x")
+				header.Size = 1
+			}
+			payload := archive(t, []*tar.Header{header}, [][]byte{content})
+			if err := extract(bytes.NewReader(payload), dest); err == nil {
+				t.Fatal("followed directory symlink outside extraction root")
+			}
+			if _, err := os.Stat(filepath.Join(outside, "escape")); !os.IsNotExist(err) {
+				t.Fatal("wrote outside extraction root")
+			}
+		})
+	}
+}

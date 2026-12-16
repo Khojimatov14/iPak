@@ -7,6 +7,7 @@
 - Birinchi kalit foydalanuvchi tomonidan ongli tanlanadi. Bundle ichidan avtomatik trust bootstrap qilinmaydi.
 - HTTPS, 2 daqiqalik request timeout, ko‘pi bilan 5 redirect; HTTPS’dan boshqa redirect rad etiladi. Download/cache 128 MiB, expanded payload 512 MiB, 10 000 arxiv entry va umumiy stream limiti.
 - SHA-256 har cache foydalanishida tekshiriladi. Hash publisher identity’ni tasdiqlamaydi; bunga katalog imzosi xizmat qiladi.
+- Archive yozuvlari `filepath.IsLocal`/`Localize` va `os.Root` orqali staging katalogi chegarasida yoziladi; oldindan mavjud tashqi symlink orqali chiqish ham rad etiladi.
 - Absolute/../ va noodatiy yo‘llar, duplicate file, symlink/hardlink/device/FIFO rad etiladi. Setuid/setgid saqlanmaydi; executable fayllar 0755, boshqalari 0644.
 - Thin Mach-O executable va tanlangan arxitektura tekshiriladi. Universal/fat executable hozir qabul qilinmaydi: har paketning o‘z native buildi bor.
 - Root ichidagi asosiy storage directory’lari oddiy directory bo‘lishi kerak; mavjud begona `bin` almashtirilmaydi. Paketlar boshqa paket buyruqlarini egallay olmaydi.
