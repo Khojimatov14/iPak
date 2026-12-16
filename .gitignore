@@ -1,0 +1,13 @@
+/bin/
+/dist/
+.DS_Store
+/build/
+*.key
+*.sig
+*.pem
+
+/ipak
+/ipak-sign
+
+__pycache__/
+*.pyc

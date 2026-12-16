@@ -1,0 +1,113 @@
+name: Publish development release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New version tag (for example v0.3.0-dev.2)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-publication
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: go.mod
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/downloads
+          key: sources-${{ runner.os }}-${{ hashFiles('recipes/*.json') }}
+      - run: go test -race ./... && go vet ./...
+      - run: |
+          mkdir -p bin dist
+          go build -trimpath -o bin/ipak ./cmd/ipak
+          go build -trimpath -o bin/ipak-sign ./cmd/ipak-sign
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -o dist/ipak-darwin-amd64 ./cmd/ipak
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o dist/ipak-darwin-arm64 ./cmd/ipak
+          codesign --force --sign - --timestamp=none dist/ipak-darwin-amd64 dist/ipak-darwin-arm64
+      - run: python3 scripts/prepare_packages.py --sequence 1
+      - run: python3 scripts/smoke.py
+      - name: Bind artifacts to the versioned release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SEQUENCE: ${{ github.run_id }}
+        run: python3 scripts/release_manifest.py --tag "$RELEASE_TAG" --sequence "$RELEASE_SEQUENCE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-release
+          path: dist/
+          retention-days: 7
+  arm-smoke:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: go.mod
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-release
+          path: dist/
+      - run: |
+          mkdir -p bin
+          cp dist/ipak-darwin-arm64 bin/ipak
+          chmod +x bin/ipak
+          go build -o bin/ipak-sign ./cmd/ipak-sign
+          python3 scripts/smoke.py
+  publish:
+    needs: [build, arm-smoke]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: go.mod
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-release
+          path: dist/
+      - name: Sign catalog with the configured development release identity
+        env:
+          IPAK_SIGNING_KEY: ${{ secrets.IPAK_SIGNING_KEY }}
+        run: |
+          test -n "$IPAK_SIGNING_KEY" || { echo 'Set IPAK_SIGNING_KEY in the release environment before dispatching.'; exit 1; }
+          umask 077
+          printf '%s' "$IPAK_SIGNING_KEY" > "$RUNNER_TEMP/ipak-signing.key"
+          trap 'rm -f "$RUNNER_TEMP/ipak-signing.key"' EXIT
+          go build -o bin/ipak-sign ./cmd/ipak-sign
+          ./bin/ipak-sign public "$RUNNER_TEMP/ipak-signing.key" dist/public.key
+          cmp dist/public.key trust/development.pub
+          ./bin/ipak-sign sign "$RUNNER_TEMP/ipak-signing.key" dist/catalog.json dist/catalog.json.sig
+          ./bin/ipak-sign verify trust/development.pub dist/catalog.json dist/catalog.json.sig
+      - run: cp docs/RELEASE-NOTES.md dist/PREVIEW.md && python3 scripts/checksums.py
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Upload assets to a draft and publish after completion
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: python3 scripts/github_release.py --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --notes docs/RELEASE-NOTES.md --prerelease

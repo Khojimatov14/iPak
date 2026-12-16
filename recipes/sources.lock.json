@@ -1,0 +1,30 @@
+{
+  "jq-source.tar.gz": {
+    "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz",
+    "sha256": "71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af"
+  },
+  "jq-amd64": {
+    "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-macos-amd64",
+    "sha256": "e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0"
+  },
+  "jq-arm64": {
+    "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-macos-arm64",
+    "sha256": "2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e"
+  },
+  "rg-amd64.tar.gz": {
+    "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
+    "sha256": "aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa"
+  },
+  "rg-arm64.tar.gz": {
+    "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-apple-darwin.tar.gz",
+    "sha256": "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"
+  },
+  "tree-source.tar.gz": {
+    "url": "https://codeload.github.com/Old-Man-Programmer/tree/tar.gz/refs/tags/2.3.2",
+    "sha256": "22cf32e84e3eb508d97a9e991c2c3cc006b9dcf4afed201d96311c5c57d08fcf"
+  },
+  "rg-source.tar.gz": {
+    "url": "https://codeload.github.com/BurntSushi/ripgrep/tar.gz/refs/tags/16.0.0",
+    "sha256": "17e7a1a0db80ed9618a0963c7ae4aecb8fce25c70cf7ebed514daf2b38a0d153"
+  }
+}
