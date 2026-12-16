@@ -11,6 +11,7 @@ Repository: https://github.com/Khojimatov14/iPak
 | Native package jobs | Rebuild six packages, audit binaries and execute native install/remove smoke tests |
 | Actions cache | Verified pinned upstream downloads, keyed by recipe hashes |
 | Releases and tags | Permanent versioned package archives, CLI binaries, signed catalog, checksums and public key |
+| Published release verification | Download actual released CLI/packages on native Intel and ARM runners |
 | Artifact attestations | Provenance for artifacts published by the automated release workflow |
 | CodeQL | Go code scanning on push/PR and weekly schedule |
 | Dependabot | Weekly updates to pinned Actions and Go dependencies |

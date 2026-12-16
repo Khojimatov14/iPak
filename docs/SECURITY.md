@@ -23,10 +23,10 @@ Bir xil user yoki root tomonidan storage/trust fayllarini ataylab o‘zgartirish
 
 ## Release’dan oldin
 
-- Native ARM sinovi va toza Intel/ARM runner natijalarini ko‘rish.
+- Native Intel/ARM package CI sinovlari o‘tdi; har public release’ning aynan e’lon qilingan fayllari ham `verify-release.yml` orqali tekshiriladi.
 - Maintainer identity, embedded/pinned production key va ishonchli fingerprint kanali.
 - Kalit backup/rotation/revocation jarayoni.
-- Public HTTPS registry, signed release va download integratsiya sinovi.
+- Public development release va bo‘sh cache bilan HTTPS install sinovi bajarildi; production trust identity hali alohida vazifa.
 - Power-loss va commit failure fault-injection tekshiruvini kengaytirish; GC.
 
 `setup` explicit trusted key bilan source’ni tekshiradi va nusxalangan katalogni ham qayta autentifikatsiya qiladi. Config doim absolute yo‘llarni saqlaydi. Default key’dan foydalanish signature/expiry/rollback tekshiruvlarini o‘chirmaydi.

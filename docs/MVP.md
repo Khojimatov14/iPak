@@ -12,15 +12,13 @@
 - Bir martalik setup/user bootstrap va istalgan papkadan oddiy ipak buyruqlari.
 - Parser/trust/platform/installer xavfli holat testlari.
 - Intel real install/execute/remove pilot.
-- Intel/ARM native package smoke testi uchun GitHub Actions workflow yozildi.
+- Intel/ARM GitHub Actions native package smoke sinovlari o‘tdi.
+- Public development release, signed HTTPS katalog va bo‘sh cache bilan remote install sinovi o‘tdi.
 
 ## Birinchi public release’dan oldin
 
-1. ARM runner yoki fizik Apple Silicon’da native smoke natijasini olish.
-2. Toza Intel va ARM CI natijalarini tasdiqlash; hosted workflow hali bu chatdan ishga tushirilmagan.
-3. GitHub namespace/repository va artifact hostingni yaratish.
-4. Production signing identity, root-key pinning va kalit rotation/revocation tartibi.
-5. Public HTTPS artifact orqali end-to-end install sinovi.
-6. To‘liq power-loss/fault injection va orphan GC’ni yakunlash.
+1. Production signing identity, root-key pinning va kalit rotation/revocation tartibi.
+2. Release environment signing secret’ini maintainer tomonidan sozlash yoki offline signing’dan foydalanish.
+3. To‘liq power-loss/fault injection va orphan GC’ni yakunlash.
 
 Upgrade/rollback, brew migration, GUI/cask, services, source fallback va murakkab version-range resolver keyingi relizlar uchun. Hozir minimum qo‘llov macOS 15+; eski Intel macOS qo‘llovi avtomatik va’da qilinmaydi.

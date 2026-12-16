@@ -49,3 +49,14 @@ Lokal sinov root: `build/pilot-root`. Unda yakuniy Intel paketlari qayta o‘rna
 - Izolyatsiyalangan smoke’da unrelated working directory’dan `ipak install jq ripgrep tree`, oddiy jq/rg/tree buyruqlari va `ipak remove` o‘tdi.
 - User-level CLI `~/.local/bin/ipak`ga o‘rnatildi. Yangi zsh login/interactive shell’da `/private/tmp`dan haqiqiy install/execute/doctor/remove tekshirildi.
 - Default root sinovdan keyin bo‘sh qoldirildi; oldingi `build/pilot-root` alohida turadi. Mavjud terminal bir marta `source ~/.zshrc` qilishi yoki qayta ochilishi kerak.
+
+## GitHub distribution: 2026-12-16
+
+- Repository: https://github.com/Khojimatov14/iPak .
+- Public development release: https://github.com/Khojimatov14/iPak/releases/tag/v0.3.0-dev.1 ; 13 assets, catalog sequence 5, offline development signature.
+- Initial release source commit: aa6f994ca76eaf6a60744504e97128c8391ef297. Initial release artifacts were built locally, not attested as GitHub-built.
+- GitHub CI passed: Linux, macOS Intel, macOS ARM Go format/vet/race/build; native Intel/ARM package build/install/execute/remove; CodeQL.
+- Fresh-cache Intel pilot downloaded the actual released packages over HTTPS, verified signatures/hashes, executed jq/rg/tree and removed them.
+- User-level config now uses signed GitHub Release URLs with no offline bundle dependency.
+- Published release verification workflow is added for exact released CLI/package checks on Intel and ARM.
+- No private signing key was committed or uploaded to GitHub Secrets. Automated publishing requires the release environment signing secret; current offline signing remains usable.

@@ -44,4 +44,4 @@ MVP mavjud package metadatasi boshqacha bo‘lsa upgrade qilmaydi. Dependency va
 
 ## Hosting
 
-Git: kod, recipes, katalog metadata. Lokal `dist`: hozirgi 6 artifact va signed dev katalog. Kelajak: GitHub Releases’da versiyalangan artifactlar va signed katalog; alohida backend majburiy emas. Artifact URL’lari signed katalogga kiritilib qayta imzolanadi. Actions artifactlari faqat vaqtinchalik CI output.
+Git: kod, recipes, katalog metadata. Lokal `dist`: hozirgi 6 artifact va signed dev katalog. GitHub Releases’da versiyalangan artifactlar va signed katalog joylashtirilgan; alohida backend kerak emas. Online katalog exact versioned Release URL’lariga bog‘langan. Actions artifactlari faqat vaqtinchalik CI output.

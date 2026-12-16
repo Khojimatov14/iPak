@@ -88,7 +88,7 @@ Ikkinchi buyruq signed dev katalog va `dist/dev-public.key` talab qiladi. U ikka
 
 - Yangilash, versiyalarni birga saqlab tanlash va key rotation hali yo‘q; boshqa versiya/metadataga ega paket avval olib tashlanadi.
 - GUI/cask, xizmatlar, post-install script va source fallback yo‘q.
-- Public registry/GitHub release hali yaratilmagan. Hozirgi paketlar lokal bundle. HTTPS yuklash kodi mavjud, lekin public release orqali end-to-end tekshirilmagan.
+- Development paketlari [GitHub Releases](https://github.com/Khojimatov14/iPak/releases/tag/v0.3.0-dev.1)da. Imzolangan katalogdan HTTPS orqali bo‘sh cache bilan install/execute/remove tekshirildi. Offline bundle ham qo‘llanadi.
 - Ochiq katalogdagi `search/info` ma’lumotni ko‘rsatadi; faqat `install` imzoni tekshiradi.
 - Cache fayllari har foydalanishda hash bilan tekshiriladi. `doctor` active link va executable arxitekturasini tekshiradi, o‘rnatilgan har bir faylning hashini qayta audit qilmaydi.
 - Process crash paytida active generation o‘zgarmaydi yoki butunlay yangisiga o‘tadi. Tugallanmagan staging va eski generation’lar diskda qolishi mumkin; avtomatik GC keyingi bosqich.
