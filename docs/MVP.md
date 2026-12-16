@@ -22,3 +22,7 @@
 3. To‘liq power-loss/fault injection va orphan GC’ni yakunlash.
 
 Upgrade/rollback, brew migration, GUI/cask, services, source fallback va murakkab version-range resolver keyingi relizlar uchun. Hozir minimum qo‘llov macOS 15+; eski Intel macOS qo‘llovi avtomatik va’da qilinmaydi.
+
+Development tooling is now Go-only: package preparation, user/release bootstrap,
+manifest/checksum generation, GitHub publishing and local/remote native smoke
+checks share the `ipak-tool` binary. Interpreter-script regressions are tested.

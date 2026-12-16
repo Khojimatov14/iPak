@@ -24,4 +24,4 @@ Builder lipo bilan target’ni, otool bilan faqat `/usr/lib` yoki `/System/Libra
 
 Tar entry metadata va gzip vaqti normallashtirilgan. Paketlarning qayta qadoqlanishi bir xil toolchain/input bilan takrorlanishi tekshiriladi; turli Xcode/Clang versiyalarida bit-for-bit bir xillik kafolati yo‘q. Katalog expiry/sequence tufayli har publication’da yangilanadi.
 
-`catalog/index.json` birinchi public development release URL’larini ko‘rsatadi. `prepare_packages.py` avval offline katalog chiqaradi; `release_manifest.py` exact GitHub Release URL’larini bog‘lab, sequence/expiry’ni yangilaydi, keyin katalog qayta imzolanadi. Birinchi release lokal offline signing bilan chiqarildi.
+`catalog/index.json` birinchi public development release URL’larini ko‘rsatadi. `ipak-tool prepare` avval offline katalog chiqaradi; `ipak-tool release-manifest` exact GitHub Release URL’larini bog‘lab, sequence/expiry’ni yangilaydi, keyin katalog qayta imzolanadi. Birinchi release lokal offline signing bilan chiqarildi.

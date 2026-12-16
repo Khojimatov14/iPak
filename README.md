@@ -2,31 +2,24 @@
 
 [![CI](https://github.com/Khojimatov14/iPak/actions/workflows/ci.yml/badge.svg)](https://github.com/Khojimatov14/iPak/actions/workflows/ci.yml) [Releases](https://github.com/Khojimatov14/iPak/releases)
 
+Intel va Apple Silicon Mac uchun paket menejeri. iPak CLI, bootstrap, paket tayyorlash, release va test vositalari **Go’da**, faqat standart kutubxona bilan yozilgan. Development preview, macOS 15+.
 
-Intel va Apple Silicon Mac uchun binar paket menejeri. **Development preview**, macOS 15+.
+Tayyor paketlar: jq 1.8.2, ripgrep 16.0.0 (`rg`), tree 2.3.2. Har biri uchun native amd64 va arm64 artifact mavjud.
 
-Tayyor paketlar: **jq 1.8.2**, **ripgrep 16.0.0** (`rg`), **tree 2.3.2**. Har biri uchun `darwin/amd64` va `darwin/arm64` arxiv mavjud. jq va ripgrep rasmiy upstream binarlardan qayta qadoqlanadi; tree pinned manbadan Clang bilan cross-compile qilinadi.
+## Bir martalik o‘rnatish
 
-## Oddiy foydalanish
-
-GitHub Release’dan bir martalik o‘rnatish (Python 3 va macOS 15+):
+Go 1.27+ bilan repository’dan:
 
 ```sh
 git clone https://github.com/Khojimatov14/iPak.git
 cd iPak
-python3 scripts/install_release.py --tag v0.3.0-dev.1 --key trust/development.pub
-```
-
-Keyin yangi terminal oching yoki mavjud terminalda bir marta:
-
-```sh
+go run ./cmd/ipak-tool install-release --tag v0.3.0-dev.1 --key trust/development.pub
 source ~/.zshrc
 ```
 
 Keyin istalgan papkadan:
 
 ```sh
-ipak search jq
 ipak install jq
 jq -n '1 + 2'
 ipak list
@@ -39,66 +32,58 @@ tree --version
 ipak remove jq ripgrep tree
 ```
 
-Lokal `dist` oldindan yig‘ilgan bo‘lsa, repo ildizidan offline bootstrap:
+Go faqat manbadan bootstrap yoki development vositasini yig‘ish uchun kerak. O‘rnatilgan `ipak` tayyor binary bo‘lib, interpreter yoki Go SDK talab qilmaydi.
 
-```sh
-python3 scripts/install_user.py --key dist/dev-public.key
-```
+Bootstrap explicit public key bilan katalog imzosini tekshiradi. CLI `~/.local/bin/ipak`, config `~/.config/ipak/config.json`, paketlar `~/.local/share/ipak` ichida saqlanadi. Zsh uchun bitta boshqariladigan PATH bloki qo‘shiladi. Loyiha papkasini keyinchalik ko‘chirish/o‘chirish mumkin. `IPAK_CONFIG` test va alohida profillar uchun config yo‘lini almashtiradi.
 
-Bu oldindan yig‘ilgan `bin/ipak`ni `~/.local/bin/ipak`ga o‘rnatadi; imzolangan katalog, explicit public key va hash-tekshirilgan paketlarni `~/.config/ipak/repositories/` ichiga nusxalaydi; `~/.config/ipak/config.json`ga absolute defaults yozadi; `.zshrc`ga bitta iPak PATH bloki qo‘shadi. Mavjud begona `ipak` fayli yoki symlinkini almashtirish rad etiladi. Qayta ishga tushirilganda PATH bloki takrorlanmaydi.
+Hozirgi development key production identity emas; fingerprint [trust va release yo‘riqnomasida](docs/GITHUB.md). CLI’ni yuklash HTTPS/GitHub identity va release checksumlariga tayanadi; paket katalogi alohida Ed25519 imzo bilan autentifikatsiya qilinadi.
 
-Paketlar `~/.local/share/ipak`da, buyruqlar uning `bin` katalogida turadi. Loyiha papkasini ko‘chirish/o‘chirish o‘rnatilgan CLI yoki nusxalangan bundle’ga ta’sir qilmaydi. CLI config yo‘lini `IPAK_CONFIG` bilan override qilish mumkin; testlar shu orqali izolyatsiya qilinadi.
+## Development
 
-`ipak setup --catalog PATH --key PATH --bundle DIR` — bir martalik source sozlash buyrug‘i. `--root` ixtiyoriy. Keyingi `install`, `remove`, `list`, `doctor` rootni config’dan oladi. Zarur bo‘lsa avvalgi uzun flaglar ham ishlaydi; flaglar paket nomlaridan oldin yoziladi.
-
-`--key` foydalanuvchi ongli ravishda ishonadigan ochiq kalit. Key avtomatik ravishda ishonchli deb olinmaydi. Hozirgi key faqat development uchun; production identity/notarization da’vosi yo‘q. Fingerprint [sinov hisobotida](docs/VALIDATION.md).
-
-## Manbadan yig‘ish
-
-Go 1.27+, Python 3.9+, macOS Xcode Command Line Tools kerak. Loyiha alohida Go toolchain o‘rnatmaydi.
+Go 1.27+. Paket tayyorlash uchun macOS Xcode Command Line Tools (`clang`, `codesign`) kerak. jq/tree C’da, ripgrep Rust’da yozilgan tashqi paketlardir; ularni Go’da qayta yozmaymiz.
 
 ```sh
 go build -o bin/ipak ./cmd/ipak
 go build -o bin/ipak-sign ./cmd/ipak-sign
+go build -o bin/ipak-tool ./cmd/ipak-tool
 go test -race ./...
 go vet ./...
-python3 scripts/prepare_packages.py --sequence 5
+
+./bin/ipak-tool prepare --sequence 6
+./bin/ipak-tool smoke
+./bin/ipak-tool smoke-release --tag v0.3.0-dev.1 --key trust/development.pub
 ```
 
-Har yangi katalog uchun sequence avvalgisidan katta bo‘lishi kerak. Build tarmoqdan pinned manbalarni oladi va SHA-256’larini tekshiradi. Build katalogni imzolamaydi. Private key repository va tarqatiladigan bundle tashqarisida saqlanadi:
+`prepare` output katalogining oldingi sequence qiymatidan kattaroq raqam talab qiladi; yangi output uchun `1` ishlatish mumkin. Manbalar pinned SHA-256 bilan tekshiriladi; archive metadata normallashtiriladi. Build katalogni avtomatik imzolamaydi; smoke testi vaqtinchalik development kaliti bilan izolyatsiyalangan root’da ishlaydi.
+
+Go vositasining buyruqlari:
+
+| Buyruq | Vazifa |
+|---|---|
+| `prepare` | Oltita paketni tayyorlash va binar audit |
+| `install-user` | Oldindan yig‘ilgan CLI va lokal bundle’ni user darajasida o‘rnatish |
+| `install-release` | GitHub Release’dan bir martalik bootstrap |
+| `release-manifest` | Artifact hashlarini tekshirib, versioned Release URL’larini katalogga bog‘lash |
+| `checksums` | Faqat public release assetlari uchun SHA256SUMS |
+| `github-release` | Assetlarni draft’ga yuklab, hammasi muvaffaqiyatli bo‘lgach publish qilish |
+| `smoke` | Lokal paketlar bilan native va oddiy PATH buyruqlari sinovi |
+| `smoke-release` | Haqiqiy release CLI/paketlarini HTTPS orqali yuklab native sinash |
+
+Har bir buyruqning flaglari: `ipak-tool COMMAND -h`. Release imzolash uchun `ipak-sign` ishlatiladi; private key repository va tarqatiladigan bundle tashqarisida saqlanadi.
 
 ```sh
-# Bir marta: PRIVATE va PUBLIC o‘rniga aniq fayl yo‘llarini yozing.
+./bin/ipak-tool install-user --key dist/dev-public.key
 ./bin/ipak-sign keygen PRIVATE PUBLIC
 ./bin/ipak-sign sign PRIVATE dist/catalog.json dist/catalog.json.sig
+./bin/ipak-sign verify PUBLIC dist/catalog.json dist/catalog.json.sig
 ```
-
-Yangi build eski katalog imzosini olib tashlaydi; qayta imzolash zarur. Katalogning amal qilish muddati build vaqtidan 30 kun. `catalog/index.json` display uchun nusxa; installer default `dist/catalog.json` va uning imzosini ishlatadi.
-
-Native install/run/remove smoke testi vaqtinchalik kalit va root bilan ishlaydi:
-
-```sh
-python3 scripts/smoke.py
-IPAK_TEST_BUNDLE="$PWD/dist" go test -race ./...
-```
-
-Ikkinchi buyruq signed dev katalog va `dist/dev-public.key` talab qiladi. U ikkala arxitekturaning haqiqiy arxivlarini o‘rnatib tekshiradi, **ARM kodini Intel’da ishga tushirmaydi**.
 
 ## Chegaralar
 
-- Yangilash, versiyalarni birga saqlab tanlash va key rotation hali yo‘q; boshqa versiya/metadataga ega paket avval olib tashlanadi.
-- GUI/cask, xizmatlar, post-install script va source fallback yo‘q.
-- Development paketlari [GitHub Releases](https://github.com/Khojimatov14/iPak/releases/tag/v0.3.0-dev.1)da. Imzolangan katalogdan HTTPS orqali bo‘sh cache bilan install/execute/remove tekshirildi. Offline bundle ham qo‘llanadi.
-- Ochiq katalogdagi `search/info` ma’lumotni ko‘rsatadi; faqat `install` imzoni tekshiradi.
-- Cache fayllari har foydalanishda hash bilan tekshiriladi. `doctor` active link va executable arxitekturasini tekshiradi, o‘rnatilgan har bir faylning hashini qayta audit qilmaydi.
-- Process crash paytida active generation o‘zgarmaydi yoki butunlay yangisiga o‘tadi. Tugallanmagan staging va eski generation’lar diskda qolishi mumkin; avtomatik GC keyingi bosqich.
+- Production key rotation/revocation, upgrade, GUI/cask, services va source fallback hali yo‘q.
+- Snapshot expiry 30 kun; expired snapshot o‘rniga yangisi imzolanadi.
+- Atomik generation activation process crash’da qisman faol batch’ni oldini oladi. To‘liq power-loss sinovi va orphan GC hali alohida vazifa.
+- `doctor` active link va executable arxitekturasini tekshiradi; har installed faylni qayta hash qilmaydi.
+- Ad-hoc macOS code signature Developer ID/notarization emas.
 
-## Hujjatlar
-
-- [Arxitektura](docs/ARCHITECTURE.md)
-- [MVP holati](docs/MVP.md)
-- [Xavfsizlik modeli](docs/SECURITY.md)
-- [Paket manbalari va hosting](docs/PACKAGES.md)
-- [Tekshiruv hisoboti](docs/VALIDATION.md)
-
-Go module: `github.com/Khojimatov14/iPak`. GitHub infratuzilmasi va release yo‘riqnomasi: [docs/GITHUB.md](docs/GITHUB.md).
+[Arxitektura](docs/ARCHITECTURE.md) · [Xavfsizlik](docs/SECURITY.md) · [GitHub infratuzilmasi](docs/GITHUB.md) · [Paketlar](docs/PACKAGES.md) · [Tekshiruvlar](docs/VALIDATION.md)

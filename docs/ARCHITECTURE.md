@@ -17,7 +17,7 @@ Maqsad: macOS 15+ da Intel (`amd64`) va Apple Silicon (`arm64`) uchun native pak
 
 ## Doimiy sozlama
 
-`internal/config` foydalanuvchi default’larini `~/.config/ipak/config.json`dan o‘qiydi. `setup` explicit kalit bilan imzoni va lokal bundle hashlarini tekshirib, katalog/key/artifactlarni user repository’ga ko‘chiradi. Source repo’da bo‘lishga ehtiyoj yo‘q. `scripts/install_user.py` CLI’ni `~/.local/bin`ga o‘rnatib, zsh PATH’iga CLI va package bin yo‘llarini qo‘shadi. Signature tekshiruvi har install’da saqlanadi. `IPAK_CONFIG` test/alternate profillar uchun config yo‘lini almashtiradi.
+`internal/config` foydalanuvchi default’larini `~/.config/ipak/config.json`dan o‘qiydi. `setup` explicit kalit bilan imzoni va lokal bundle hashlarini tekshirib, katalog/key/artifactlarni user repository’ga ko‘chiradi. Source repo’da bo‘lishga ehtiyoj yo‘q. `ipak-tool install-user` CLI’ni `~/.local/bin`ga o‘rnatib, zsh PATH’iga CLI va package bin yo‘llarini qo‘shadi. Signature tekshiruvi har install’da saqlanadi. `IPAK_CONFIG` test/alternate profillar uchun config yo‘lini almashtiradi.
 
 ## Disk va transaction
 
@@ -45,3 +45,11 @@ MVP mavjud package metadatasi boshqacha bo‘lsa upgrade qilmaydi. Dependency va
 ## Hosting
 
 Git: kod, recipes, katalog metadata. Lokal `dist`: hozirgi 6 artifact va signed dev katalog. GitHub Releases’da versiyalangan artifactlar va signed katalog joylashtirilgan; alohida backend kerak emas. Online katalog exact versioned Release URL’lariga bog‘langan. Actions artifactlari faqat vaqtinchalik CI output.
+
+## Go development tools
+
+`cmd/ipak-tool` dispatches eight subcommands implemented in `internal/devtools`.
+Build/bootstrap/release/smoke code uses standard Go HTTP, crypto, tar/gzip, JSON
+and subprocess APIs. Source tarballs may contain global PAX comments; only validated
+ordinary files are written through `os.Root`. Native binary inspection uses
+`debug/macho`; Clang and codesign remain native macOS build tools.

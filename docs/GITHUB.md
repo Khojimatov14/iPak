@@ -23,7 +23,7 @@ Workflow action references are pinned to full commit SHAs. PR jobs have read-onl
 
 The first prerelease is `v0.3.0-dev.1`. Its catalog binds each artifact hash to an exact versioned Release URL. The catalog is signed locally with the existing development identity; only the public key is committed/uploaded. The CLI uses those HTTPS URLs when the configured bundle directory is empty.
 
-`scripts/github_release.py` uploads an explicit file allowlist to a draft, then publishes only after all assets are uploaded. It does not overwrite existing releases. `scripts/release_manifest.py` changes URLs/sequence before signing; `scripts/checksums.py` records the final asset hashes. Initial upload does not imply that GitHub Actions built those local artifacts.
+`ipak-tool github-release` uploads an explicit file allowlist to a draft, then publishes only after all assets are uploaded. It does not overwrite existing releases. `ipak-tool release-manifest` changes URLs/sequence before signing; `ipak-tool checksums` records the final asset hashes. Initial upload does not imply that GitHub Actions built those local artifacts.
 
 ## Later automated releases
 
@@ -40,7 +40,7 @@ Clone the source and select the known development key explicitly:
 ```sh
 git clone https://github.com/Khojimatov14/iPak.git
 cd iPak
-python3 scripts/install_release.py --tag v0.3.0-dev.1 --key trust/development.pub
+go run ./cmd/ipak-tool install-release --tag v0.3.0-dev.1 --key trust/development.pub
 source ~/.zshrc
 ipak install jq
 jq --version

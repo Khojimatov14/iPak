@@ -9,5 +9,5 @@
 /ipak
 /ipak-sign
 
-__pycache__/
-*.pyc
+
+/ipak-tool

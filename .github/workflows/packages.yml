@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['recipes/**', 'scripts/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/packages.yml']
+    paths: ['recipes/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/packages.yml']
   pull_request:
-    paths: ['recipes/**', 'scripts/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/packages.yml']
+    paths: ['recipes/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/packages.yml']
 permissions:
   contents: read
 concurrency:
@@ -33,8 +33,8 @@ jobs:
           key: sources-${{ runner.os }}-${{ hashFiles('recipes/*.json') }}
       - run: go build -o bin/ipak ./cmd/ipak
       - run: go build -o bin/ipak-sign ./cmd/ipak-sign
-      - run: python3 scripts/prepare_packages.py --sequence 1
-      - run: python3 scripts/smoke.py
+      - run: go run ./cmd/ipak-tool prepare --sequence 1
+      - run: go run ./cmd/ipak-tool smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ipak-packages-${{ matrix.os }}

@@ -8,7 +8,7 @@ Sana: 2026-12-16. Muhit: Intel x86_64, macOS 15.8.3, Go 1.27.5, Apple Command Li
 - jq, ripgrep va tree uchun jami 6 ta native artifact: lipo architecture, otool dylib/minimum macOS va codesign tekshiruvi.
 - Pinned input SHA-256; crate arxivlari pinned Cargo.lock checksumlari bilan tekshirildi.
 - Alohida qayta build: barcha 6 artifact SHA-256 qiymati birinchi build bilan bit-for-bit bir xil.
-- `scripts/smoke.py`: imzolangan katalog, dry-run, install, jq hisob-kitobi, rg real fayl qidiruvi, tree real katalog ko‘rsatishi, list, doctor va remove.
+- `ipak-tool smoke`: imzolangan katalog, dry-run, install, jq hisob-kitobi, rg real fayl qidiruvi, tree real katalog ko‘rsatishi, list, doctor va remove.
 - `IPAK_TEST_BUNDLE=... go test -race ./...`: haqiqiy Intel va ARM payloadlari uchun resolve/install/Mach-O check/remove. ARM kodini bajarish bu testga kirmaydi.
 - Signature tampering/expiry, rollback/key-change/equivocation, hash/cache corruption, traversal/links/devices, duplicate path, dependency cycle/ownership, writer lock va cancellation testlari.
 - Jarayon commit oldidan uzilgandek incomplete generation fixture: faol holat o‘zgarmadi.
@@ -60,3 +60,26 @@ Lokal sinov root: `build/pilot-root`. Unda yakuniy Intel paketlari qayta o‘rna
 - User-level config now uses signed GitHub Release URLs with no offline bundle dependency.
 - Published release verification workflow is added for exact released CLI/package checks on Intel and ARM.
 - No private signing key was committed or uploaded to GitHub Secrets. Automated publishing requires the release environment signing secret; current offline signing remains usable.
+
+## Go tooling migration
+
+The eight interpreter-based development utilities were removed and replaced by
+`cmd/ipak-tool` / `internal/devtools`, using only the Go standard library.
+
+Local checks:
+
+- `go test -race ./...`, `go vet ./...`, and workflow actionlint validation passed.
+- All six jq/ripgrep/tree artifacts were rebuilt with the Go packager. A second
+  independent preparation produced identical archive SHA-256 values.
+- Native local bundle smoke: explicit flags, authenticated persistent setup,
+  plain PATH commands, execution, list/doctor and removal passed.
+- Go release bootstrap installed the actual published CLI into isolated user paths.
+- Go published-release smoke downloaded the actual release CLI/catalog/payloads,
+  authenticated metadata and executed/removed the three packages over HTTPS.
+- TLS mock tests cover bad source pins, cache reuse, limits/cancellation, and
+  draft publication only after every upload succeeds. Bootstrap tests cover
+  signature failure, unmanaged CLI refusal and idempotent PATH edits.
+- A regression guard rejects interpreter files or legacy tooling in workflows.
+
+Native Intel/ARM GitHub Actions results for this migration are recorded in the
+repository's Actions tab after push. Historical release tags are not rewritten.

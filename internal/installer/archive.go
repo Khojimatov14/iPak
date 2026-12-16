@@ -117,3 +117,7 @@ func extract(r io.Reader, dest string) error {
 		}
 	}
 }
+
+// ExtractArchive opens a bounded canonical package/source archive beneath dest.
+// dest must already exist; links and non-regular payloads are rejected.
+func ExtractArchive(r io.Reader, dest string) error { return extract(r, dest) }

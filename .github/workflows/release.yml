@@ -35,13 +35,13 @@ jobs:
           CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -o dist/ipak-darwin-amd64 ./cmd/ipak
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o dist/ipak-darwin-arm64 ./cmd/ipak
           codesign --force --sign - --timestamp=none dist/ipak-darwin-amd64 dist/ipak-darwin-arm64
-      - run: python3 scripts/prepare_packages.py --sequence 1
-      - run: python3 scripts/smoke.py
+      - run: go run ./cmd/ipak-tool prepare --sequence 1
+      - run: go run ./cmd/ipak-tool smoke
       - name: Bind artifacts to the versioned release
         env:
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_SEQUENCE: ${{ github.run_id }}
-        run: python3 scripts/release_manifest.py --tag "$RELEASE_TAG" --sequence "$RELEASE_SEQUENCE"
+        run: go run ./cmd/ipak-tool release-manifest --tag "$RELEASE_TAG" --sequence "$RELEASE_SEQUENCE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-release
@@ -67,7 +67,7 @@ jobs:
           cp dist/ipak-darwin-arm64 bin/ipak
           chmod +x bin/ipak
           go build -o bin/ipak-sign ./cmd/ipak-sign
-          python3 scripts/smoke.py
+          go run ./cmd/ipak-tool smoke
   publish:
     needs: [build, arm-smoke]
     runs-on: ubuntu-latest
@@ -101,7 +101,7 @@ jobs:
           cmp dist/public.key trust/development.pub
           ./bin/ipak-sign sign "$RUNNER_TEMP/ipak-signing.key" dist/catalog.json dist/catalog.json.sig
           ./bin/ipak-sign verify trust/development.pub dist/catalog.json dist/catalog.json.sig
-      - run: cp docs/RELEASE-NOTES.md dist/PREVIEW.md && python3 scripts/checksums.py
+      - run: cp docs/RELEASE-NOTES.md dist/PREVIEW.md && go run ./cmd/ipak-tool checksums
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
@@ -110,4 +110,4 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_COMMIT: ${{ github.sha }}
-        run: python3 scripts/github_release.py --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --notes docs/RELEASE-NOTES.md --prerelease
+        run: go run ./cmd/ipak-tool github-release --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --notes docs/RELEASE-NOTES.md --prerelease
