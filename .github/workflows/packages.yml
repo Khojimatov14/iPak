@@ -1,6 +1,12 @@
 name: macOS packages
 on:
   workflow_dispatch:
+    inputs:
+      arm_runner:
+        description: ARM runner (manual fallback when the macOS 15 queue is busy)
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-26]
   push:
     branches: [main]
     paths: ['recipes/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/packages.yml']
@@ -17,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
+        os: [macos-15-intel, "${{ inputs.arm_runner || 'macos-15' }}"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

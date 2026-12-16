@@ -48,3 +48,8 @@ ipak remove jq
 ```
 
 The bootstrap downloads only the matching CLI plus catalog/signature/checksums. Package payloads are fetched from Releases on demand and cached. It uses HTTPS/GitHub identity and release checksums to bootstrap the executable; the CLI then authenticates the catalog using the selected key. The repository checkout may be removed after installation.
+
+If the hosted macOS 15 ARM queue is busy, manually dispatch **macOS packages**
+with `arm_runner: macos-26`. Push/PR defaults and minimum-version Go/released-binary
+checks remain on macOS 15; the alternate runner provides an additional native ARM
+packaging/execution check without using paid larger runners.
