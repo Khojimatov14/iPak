@@ -1,13 +1,14 @@
 version: 2
 updates:
-  - package-ecosystem: github-actions
+  - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    groups:
-      actions:
-        patterns: ['*']
-  - package-ecosystem: gomod
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly

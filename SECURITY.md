@@ -1,5 +1,11 @@
-# Security
+# Security boundary
 
-This is a development preview. For vulnerability reports, use the repository's **Security → Report a vulnerability** feature when available. Avoid publishing private keys, credentials or exploit details in ordinary issues.
+This is a desktop foundation, not a production package installation service.
+Manager probes are fixed, read-only commands. The webview is not granted arbitrary
+shell, filesystem or process permissions. Install plans are validated data and are
+never executed. No password, account or cloud connection is required.
 
-The current trust boundary, signature checks and remaining release work are documented in [docs/SECURITY.md](docs/SECURITY.md). Development keys are not production signing identities. No private signing key is included in Git history or release assets.
+Elevation helpers, durable operation recovery, signed distribution, verified live
+catalog metadata and update execution must be designed and tested before enabling
+package mutations. Report vulnerabilities through the repository's private
+security reporting feature when available; do not publish secrets in issues.

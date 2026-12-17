@@ -1,13 +1,17 @@
-/bin/
-/dist/
+node_modules/
+dist/
+target/
+src-tauri/target/
+.playwright/
+playwright-report/
+test-results/
 .DS_Store
-/build/
-*.key
-*.sig
-*.pem
+*.log
+.env
+.env.*
+!.env.example
 
-/ipak
-/ipak-sign
+.pnpm-store/
 
-
-/ipak-tool
+*.tsbuildinfo
+src-tauri/gen/
