@@ -1,0 +1,25 @@
+import { useEffect, useRef, useState } from 'react'
+import { Copy, Loader2, Square, Terminal } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
+import { Button } from './ui/button'
+import { getOperationPlan, isDesktop } from '../lib/bridge'
+import { isActive } from '../hooks/use-operations'
+import type { InstallPlan, Operation, OperationRequest } from '../lib/types'
+export function OperationPanel({ open, onOpenChange, request, operation, busy, onStart, onCancel, connectionError }: { open: boolean; onOpenChange: (open: boolean) => void; request: OperationRequest | null; operation: Operation | null; busy: boolean; onStart: (r: OperationRequest) => Promise<void>; onCancel: () => Promise<void>; connectionError: string | null }) {
+  const [plan, setPlan] = useState<InstallPlan | null>(null)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const [follow, setFollow] = useState(true)
+  const end = useRef<HTMLDivElement>(null)
+  const matching = operation && (!request || (request.manager === operation.request.manager && request.package === operation.request.package && request.action === operation.request.action)) ? operation : null
+  const showing = matching && !request ? matching : null
+  const target = request || showing?.request
+  useEffect(() => { let alive = true; setPlan(null); setError(''); if (request) void getOperationPlan(request).then(p => { if (alive) setPlan(p) }).catch(e => { if (alive) setError(String(e)) }); return () => { alive = false } }, [request])
+  useEffect(() => { if (follow) end.current?.scrollIntoView({ block: 'nearest' }) }, [showing?.logs, follow])
+  async function run(action: () => Promise<void>) { setPending(true); setError(''); try { await action() } catch (e) { setError(String(e)) } finally { setPending(false) } }
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="operation-dialog"><div className="sheet-eyebrow"><Terminal size={16} /> PACKAGE OPERATION</div><DialogTitle className="sheet-title">{target ? `${target.action[0].toUpperCase()}${target.action.slice(1)} ${target.package}` : 'Package operation'}</DialogTitle><DialogDescription className="sheet-description">{target?.manager} · Runs locally on your machine</DialogDescription>
+    {request && <>{plan ? <><pre className="operation-command">{plan.requiresElevation ? 'sudo -n -- ' : ''}{plan.executable} {plan.args.join(' ')}</pre><p className="operation-disclosure">This will change packages and may change dependencies. {request.action === 'remove' && 'Removing this package may affect tools that depend on it. '}The manager resolves the version. Cancellation stops work but does not undo completed changes.</p>{plan.requiresElevation && <p className="operation-disclosure">Administrator access is required. This version uses noninteractive sudo: an administrator must provision access outside iPak. If authorization is unavailable, the operation fails with a log; iPak never requests or stores your password.</p>}<Button disabled={!isDesktop || !plan.executableEnabled || busy || pending} onClick={() => void run(() => onStart(request))}>{pending && <Loader2 size={16} className="spin" />} Confirm {request.action}</Button>{!isDesktop && <p className="operation-disclosure">Design preview only. Open the desktop app to run this operation.</p>}{busy && <p role="status">Another operation is running. Finish or cancel it first.</p>}</> : !error && <p role="status">Preparing command…</p>}</>}
+    {showing && <><div className={`operation-status ${showing.status}`} role="status">{isActive(showing) && <Loader2 className="spin" size={18} />}<strong>{showing.status}</strong>{showing.exitCode !== null && <span>Exit {showing.exitCode}</span>}</div>{isActive(showing) && <div className="operation-progress" role="progressbar" aria-label="Package manager is running" aria-valuetext={showing.status}><span /></div>}<p className="operation-disclosure">{showing.message}</p><div className="operation-log-toolbar"><span>Live output · latest 1,200 chunks</span><label><input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} /> Follow</label><button aria-label="Copy operation logs" onClick={() => void run(() => navigator.clipboard.writeText(showing.logs.map(l => `[${l.stream}] ${l.text}`).join('')))}><Copy size={15} /></button></div><pre className="operation-logs" aria-label="Operation logs" tabIndex={0}>{showing.droppedLogs > 0 && `[${showing.droppedLogs} older log chunks omitted]\n`}{showing.logs.map(l => <span key={l.sequence} className={l.stream}>{l.text}</span>)}<div ref={end} /></pre>{isActive(showing) && <Button variant="secondary" disabled={pending || showing.status === 'cancelling'} onClick={() => void run(onCancel)}><Square size={14} />{showing.status === 'cancelling' ? 'Stopping…' : 'Cancel operation'}</Button>}</>}
+    {(error || connectionError) && <p className="operation-error" role="alert">{error || connectionError}</p>}
+  </DialogContent></Dialog>
+}

@@ -1,4 +1,4 @@
-//! Local-only orchestration core. No shell command execution or package mutations.
+//! Local package-manager orchestration with fixed argument plans.
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -6,6 +6,7 @@ use std::{
 };
 use tokio::{process::Command, time::timeout};
 
+pub mod operations;
 pub mod store;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -263,30 +264,24 @@ pub async fn dashboard() -> Dashboard {
             .as_secs(),
     }
 }
-pub fn install_plan(manager: &str, package: &str) -> Result<InstallPlan, String> {
+pub fn validate_package(package: &str) -> Result<(), String> {
     if package.is_empty()
         || package.contains("..")
         || package.len() > 128
         || !package
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"._+-@/".contains(&b))
+            .all(|b| b.is_ascii_alphanumeric() || b"._+-@/:".contains(&b))
         || !package.as_bytes()[0].is_ascii_alphanumeric()
     {
         return Err("Invalid package identifier".into());
     }
-    let (executable, args, elevation) = match manager {
-        "homebrew" => ("brew", vec!["install", "--formula", package], false),
-        "macports" => ("port", vec!["install", package], true),
-        "winget" => ("winget", vec!["install", "--id", package, "--exact"], false),
-        "apt" => ("apt-get", vec!["install", "--", package], true),
-        _ => return Err("Unsupported package manager".into()),
-    };
-    Ok(InstallPlan {
+    Ok(())
+}
+pub fn install_plan(manager: &str, package: &str) -> Result<InstallPlan, String> {
+    operations::plan(&operations::Request {
         manager: manager.into(),
-        executable: executable.into(),
-        args: args.into_iter().map(String::from).collect(),
-        requires_elevation: elevation,
-        executable_enabled: false,
+        package: package.into(),
+        action: operations::Action::Install,
     })
 }
 
@@ -322,8 +317,17 @@ mod tests {
             assert!(install_plan("homebrew", id).is_err());
         }
         let plan = install_plan("winget", "Git.Git").unwrap();
-        assert_eq!(plan.args, vec!["install", "--id", "Git.Git", "--exact"]);
-        assert!(!plan.executable_enabled);
+        assert_eq!(
+            plan.args,
+            vec![
+                "install",
+                "--id",
+                "Git.Git",
+                "--exact",
+                "--disable-interactivity"
+            ]
+        );
+        assert!(plan.executable_enabled);
     }
     #[test]
     fn operating_system_adapters_are_explicit() {

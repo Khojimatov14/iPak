@@ -2,8 +2,9 @@
 
 1. **Desktop foundation (this change):** archive CLI, rebuild the shell, establish
    the design system, read local inventory and persist appearance preferences.
-2. **Operation engine:** reviewed install/remove/update plans, manager-specific
-   capabilities, real progress/events, cancellation and per-platform privilege helpers.
+2. **Operation engine (implemented):** confirmed install/remove/update, real process
+   output/state, cancellation and inventory refresh. Next: signed GUI privilege
+   helpers, durable logs/recovery and real manager integration coverage.
 3. **Catalog and adapters:** verified identifiers/versions, WinGet structured inventory,
    casks, DNF/Pacman, then language managers (pip/npm/Cargo).
 4. **Trust and distribution:** signed Windows/macOS installers, Linux packages,

@@ -31,8 +31,10 @@ app reads actual local managers; it never substitutes sample data for a failed s
 - Installed inventory for Homebrew formulae, active MacPorts ports and installed
   dpkg packages. WinGet detection works; structured WinGet inventory is pending.
 - SQLite-backed preferences in the OS-standard application data directory.
-- Structured install plans with argument validation. **No install, remove,
-  update, manager bootstrap, or elevated command is executed by this preview.**
+- Confirmed native install/remove/update jobs with live stdout/stderr, cancellation,
+  bounded logs, single-operation exclusion and inventory refresh.
+- MacPorts/APT require existing administrator authorization (`sudo -n`); a GUI
+  authorization helper is not included. See [operation details](docs/OPERATIONS.md).
 - A curated starter catalog, not a live universal package/version registry.
 - No cloud service, account, telemetry, Python service, or Go runtime.
 
@@ -64,5 +66,5 @@ pnpm tauri build
 Development builds use ad-hoc signing on macOS. Public distribution will require
 platform signing/notarization and a dedicated desktop release pipeline.
 
-See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md),
+See [operations](docs/OPERATIONS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md),
 and [validation](docs/VALIDATION.md).

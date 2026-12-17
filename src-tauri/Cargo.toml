@@ -13,5 +13,6 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 ipak-core = { path = "../crates/ipak-core" }
+tokio = { version = "1", features = ["time"] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]

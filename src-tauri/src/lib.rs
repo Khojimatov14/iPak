@@ -24,14 +24,66 @@ fn save_preferences(
 fn get_install_plan(manager: String, package: String) -> Result<ipak_core::InstallPlan, String> {
     ipak_core::install_plan(&manager, &package)
 }
+#[tauri::command]
+fn get_operation_plan(
+    request: ipak_core::operations::Request,
+) -> Result<ipak_core::InstallPlan, String> {
+    ipak_core::operations::plan(&request)
+}
+#[tauri::command]
+async fn start_operation(
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+    request: ipak_core::operations::Request,
+) -> Result<u64, String> {
+    engine.start(request)
+}
+#[tauri::command]
+fn get_operation(
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+) -> Option<ipak_core::operations::Operation> {
+    engine.snapshot()
+}
+#[tauri::command]
+fn cancel_operation(
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+    id: u64,
+) -> Result<(), String> {
+    engine.cancel(id)
+}
 pub fn run() {
     tauri::Builder::default()
+        .manage(ipak_core::operations::Engine::default())
         .invoke_handler(tauri::generate_handler![
             get_dashboard,
             get_preferences,
             save_preferences,
-            get_install_plan
+            get_install_plan,
+            get_operation_plan,
+            start_operation,
+            get_operation,
+            cancel_operation
         ])
-        .run(tauri::generate_context!())
-        .expect("iPak desktop runtime failed");
+        .build(tauri::generate_context!())
+        .expect("iPak desktop runtime failed")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+                let engine = app.state::<ipak_core::operations::Engine>().inner().clone();
+                if engine
+                    .snapshot()
+                    .is_some_and(|op| ["running", "cancelling"].contains(&op.status.as_str()))
+                {
+                    api.prevent_exit();
+                    engine.shutdown();
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        while engine.snapshot().is_some_and(|op| {
+                            ["running", "cancelling"].contains(&op.status.as_str())
+                        }) {
+                            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                        }
+                        app.exit(0);
+                    });
+                }
+            }
+        });
 }

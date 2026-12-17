@@ -1,11 +1,20 @@
 # Security boundary
 
-This is a desktop foundation, not a production package installation service.
-Manager probes are fixed, read-only commands. The webview is not granted arbitrary
-shell, filesystem or process permissions. Install plans are validated data and are
-never executed. No password, account or cloud connection is required.
+The webview has no arbitrary shell, filesystem or process plugin. Native commands
+accept a manager enum-equivalent identifier, a validated package identifier and
+an action. Rust reconstructs executable arguments; callers cannot submit paths
+or scripts. Only current-platform managers can be started. stdin is closed and
+noninteractive flags prevent hidden password/confirmation prompts.
 
-Elevation helpers, durable operation recovery, signed distribution, verified live
-catalog metadata and update execution must be designed and tested before enabling
-package mutations. Report vulnerabilities through the repository's private
-security reporting feature when available; do not publish secrets in issues.
+Operations run with the current user's privileges. APT/MacPorts use noninteractive
+sudo and fail when administrator authorization is unavailable. No password is
+collected, no sudo configuration is edited and no WinGet agreement is silently
+accepted. Do not run the desktop app as root or grant it broad passwordless sudo.
+
+The engine serializes mutations, bounds retained output and cancels process trees.
+Cancellation is best effort and cannot roll back changes. Detached/elevated
+installers may outlive their manager. See [operation semantics](docs/OPERATIONS.md).
+
+Signed authorization helpers, durable recovery/audit logs, verified live metadata,
+and platform signing/notarization remain distribution milestones. Report security
+issues privately through GitHub security reporting when available.

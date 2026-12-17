@@ -7,3 +7,7 @@ export interface Dashboard { platform: string; arch: string; managers: Manager[]
 export interface Preferences { theme: 'dark' | 'light'; compact: boolean; reduceMotion: boolean }
 export interface InstallPlan { manager: string; executable: string; args: string[]; requiresElevation: boolean; executableEnabled: boolean }
 export interface Activity { id: string; title: string; detail: string; time: Date; kind: 'scan' | 'settings' | 'plan' }
+export type OperationAction = 'install' | 'remove' | 'update'
+export interface OperationRequest { manager: string; package: string; action: OperationAction }
+export interface OperationLog { sequence: number; stream: string; text: string }
+export interface Operation { id: number; request: OperationRequest; status: 'running' | 'cancelling' | 'succeeded' | 'failed' | 'cancelled'; logs: OperationLog[]; droppedLogs: number; exitCode: number | null; message: string }

@@ -24,3 +24,18 @@ Local environment limitations are recorded honestly:
 
 Native Windows/Linux runtime behavior requires their platform CI/runtime checks;
 this Mac does not establish universal distribution readiness by itself.
+
+## Operation engine increment
+
+- 11 Rust core tests, including isolated process lifecycle (install/update/remove),
+  streamed stdout/stderr/nonzero exit, missing executable, single-operation lock,
+  cancellation and descendant cancellation, bounded log retention.
+- 11 frontend tests, including confirmation/error/disabled states, log rendering,
+  cancellation, terminal status and exactly-once completion refresh notification.
+- TypeScript/production build, strict core Clippy, rustfmt and native Tauri check.
+- Managed-browser review: install/remove/update confirmations, disabled browser
+  mutations, visible modal geometry, dark theme card text 17px/14px and no page
+  horizontal overflow at the tested desktop viewport.
+
+These are fixture-process and UI checks, not real package transactions or an
+administrator/UAC acceptance test. Existing host packages were not changed.
