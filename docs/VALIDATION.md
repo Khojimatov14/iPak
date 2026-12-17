@@ -53,3 +53,11 @@ Service session. It does not touch the real administrator credential entry.
 No real user's login password is requested by tests, and host package managers
 are not mutated. Actual sudo/PAM authentication with a user's password remains
 an interactive platform acceptance check.
+
+Verified remotely for commit `ceda2e8`: all eight jobs in
+[Desktop CI](https://github.com/Khojimatov14/iPak/actions/runs/49989957498) passed.
+This includes actual credential-store round-trips on Linux, Intel macOS and ARM
+macOS, plus frontend unit/E2E checks and Rust/native checks across the platform
+matrix. Native root-helper invocation without sudo was also checked locally and
+rejected with exit code 77. Local totals: 17 core tests and 14 frontend tests;
+OS-store integration is isolated in its own CI jobs.
