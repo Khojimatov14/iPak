@@ -33,8 +33,8 @@ app reads actual local managers; it never substitutes sample data for a failed s
 - SQLite-backed preferences in the OS-standard application data directory.
 - Confirmed native install/remove/update jobs with live stdout/stderr, cancellation,
   bounded logs, single-operation exclusion and inventory refresh.
-- MacPorts/APT require existing administrator authorization (`sudo -n`); a GUI
-  authorization helper is not included. See [operation details](docs/OPERATIONS.md).
+- MacPorts/APT administrator dialog, use-once passwords, explicit opt-in OS keychain
+  storage, saved reuse and deletion. See [authorization](docs/AUTHORIZATION.md).
 - A curated starter catalog, not a live universal package/version registry.
 - No cloud service, account, telemetry, Python service, or Go runtime.
 

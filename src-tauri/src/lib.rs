@@ -34,8 +34,9 @@ fn get_operation_plan(
 async fn start_operation(
     engine: tauri::State<'_, ipak_core::operations::Engine>,
     request: ipak_core::operations::Request,
+    authorization: Option<ipak_core::authorization::Authorization>,
 ) -> Result<u64, String> {
-    engine.start(request)
+    engine.start_authorized(request, authorization)
 }
 #[tauri::command]
 fn get_operation(
@@ -50,6 +51,15 @@ fn cancel_operation(
 ) -> Result<(), String> {
     engine.cancel(id)
 }
+#[tauri::command]
+async fn forget_administrator_password() -> Result<(), String> {
+    use ipak_core::authorization::CredentialStore;
+    tauri::async_runtime::spawn_blocking(|| {
+        ipak_core::authorization::OsCredentialStore::default().delete()
+    })
+    .await
+    .map_err(|_| "Credential store failed".to_string())?
+}
 pub fn run() {
     tauri::Builder::default()
         .manage(ipak_core::operations::Engine::default())
@@ -61,7 +71,8 @@ pub fn run() {
             get_operation_plan,
             start_operation,
             get_operation,
-            cancel_operation
+            cancel_operation,
+            forget_administrator_password
         ])
         .build(tauri::generate_context!())
         .expect("iPak desktop runtime failed")

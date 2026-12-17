@@ -34,12 +34,12 @@ MacPorts transactions may require repair using that manager's own tools.
 
 ## Privileges and interaction
 
-Homebrew runs as the current user. MacPorts/APT are wrapped with `sudo -n --`.
-This deliberately does not prompt for or store passwords, edit sudoers, or run the
-whole application as root. An already authorized administrator environment is
-required; ordinary desktop sessions without such authorization fail promptly and
-show the sudo error. A signed, narrowly scoped GUI authorization helper is still a
-separate distribution milestone. Do not grant broad passwordless sudo to iPak.
+Homebrew runs as the current user. MacPorts/APT show the administrator dialog.
+Use a login password once or explicitly consent to saving it in the OS credential
+store. Saved credentials can be reused or forgotten; failed/cancelled operations
+never save a newly entered password. The fixed sudo helper closes manager stdin,
+validates root-owned manager paths and never starts the GUI as root.
+See [authorization details, limits and tests](AUTHORIZATION.md).
 
 WinGet owns installer/UAC behavior. Package/source agreements are not silently
 accepted. If an agreement or interactive installer blocks a noninteractive request,

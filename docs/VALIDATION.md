@@ -39,3 +39,17 @@ this Mac does not establish universal distribution readiness by itself.
 
 These are fixture-process and UI checks, not real package transactions or an
 administrator/UAC acceptance test. Existing host packages were not changed.
+
+## Administrator dialog increment
+
+Local checks cover consent, use-once/remember behavior, saved reuse/delete,
+failed authentication/no-save, unavailable keychain/no file fallback, cancellation
+before spawn, and secret redaction across all byte split boundaries. The local
+executor could not write the nonsecret test fixture to macOS Keychain; that native
+round-trip is therefore not reported as locally passed. The ignored integration
+check is included in CI with an isolated macOS test keychain and Linux Secret
+Service session. It does not touch the real administrator credential entry.
+
+No real user's login password is requested by tests, and host package managers
+are not mutated. Actual sudo/PAM authentication with a user's password remains
+an interactive platform acceptance check.

@@ -1,4 +1,5 @@
 //! Fixed-argument manager operations. Only one mutation runs at a time.
+use crate::authorization::{Authorization, CredentialStore, OsCredentialStore, Session};
 use crate::{kinds, resolve, InstallPlan};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -8,11 +9,12 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tokio::{
-    io::AsyncReadExt,
+    io::{AsyncReadExt, AsyncWriteExt},
     process::Command,
     sync::{mpsc, watch},
     time::{timeout, Duration},
 };
+use zeroize::{Zeroize, Zeroizing};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -53,8 +55,16 @@ struct State {
     cancel: Option<watch::Sender<bool>>,
     sequence: u64,
 }
-#[derive(Clone, Default)]
-pub struct Engine(Arc<Mutex<State>>);
+#[derive(Clone)]
+pub struct Engine(Arc<Mutex<State>>, Arc<dyn CredentialStore>);
+impl Default for Engine {
+    fn default() -> Self {
+        Self(
+            Arc::new(Mutex::new(State::default())),
+            Arc::new(OsCredentialStore::default()),
+        )
+    }
+}
 const LOG_LIMIT: usize = 1200;
 
 pub fn plan(request: &Request) -> Result<InstallPlan, String> {
@@ -136,16 +146,29 @@ fn command(request: &Request) -> Result<(PathBuf, Vec<String>), String> {
     let plan = plan(request)?;
     let executable = resolve(&plan.executable).ok_or("Package manager executable was not found")?;
     if plan.requires_elevation {
-        // Never collect passwords or launch the entire desktop application as root.
-        // Noninteractive sudo fails promptly unless an administrator has provisioned access.
-        let sudo = resolve("sudo")
-            .ok_or("sudo is unavailable; administrator authorization is required")?;
-        let mut args = vec![
-            "-n".into(),
+        let sudo = PathBuf::from("/usr/bin/sudo");
+        if !sudo.is_file() {
+            return Err("Administrator authorization requires /usr/bin/sudo".into());
+        }
+        let helper = std::env::current_exe()
+            .map_err(|_| "Could not locate the native authorization helper")?;
+        let action = match request.action {
+            Action::Install => "install",
+            Action::Remove => "remove",
+            Action::Update => "update",
+        };
+        let args = vec![
+            "-S".into(),
+            "-k".into(),
+            "-p".into(),
+            String::new(),
             "--".into(),
-            executable.to_string_lossy().into_owned(),
+            helper.to_string_lossy().into_owned(),
+            "--ipak-privileged-operation".into(),
+            request.manager.clone(),
+            action.into(),
+            request.package.clone(),
         ];
-        args.extend(plan.args);
         Ok((sudo, args))
     } else {
         Ok((executable, plan.args))
@@ -156,14 +179,40 @@ impl Engine {
         self.0.lock().unwrap().current.clone()
     }
     pub fn start(&self, request: Request) -> Result<u64, String> {
-        let (executable, args) = command(&request)?;
-        self.launch(request, executable, args)
+        self.start_authorized(request, None)
     }
+    pub fn start_authorized(
+        &self,
+        request: Request,
+        authorization: Option<Authorization>,
+    ) -> Result<u64, String> {
+        let elevated = plan(&request)?.requires_elevation;
+        if elevated != authorization.is_some() {
+            return Err(if elevated {
+                "Administrator authorization is required."
+            } else {
+                "This manager does not accept administrator credentials."
+            }
+            .into());
+        }
+        let (executable, args) = command(&request)?;
+        self.launch_authorized(request, executable, args, authorization)
+    }
+    #[cfg(test)]
     fn launch(
         &self,
         request: Request,
         executable: PathBuf,
         args: Vec<String>,
+    ) -> Result<u64, String> {
+        self.launch_authorized(request, executable, args, None)
+    }
+    fn launch_authorized(
+        &self,
+        request: Request,
+        executable: PathBuf,
+        args: Vec<String>,
+        authorization: Option<Authorization>,
     ) -> Result<u64, String> {
         let mut state = self.0.lock().unwrap();
         if state.cancel.is_some() {
@@ -185,7 +234,7 @@ impl Engine {
         drop(state);
         let engine = self.clone();
         tokio::spawn(async move {
-            engine.run(executable, args, rx).await;
+            engine.run(executable, args, rx, authorization).await;
         });
         Ok(id)
     }
@@ -238,10 +287,47 @@ impl Engine {
         }
         state.cancel = None;
     }
-    async fn run(&self, executable: PathBuf, args: Vec<String>, mut cancel: watch::Receiver<bool>) {
+    async fn run(
+        &self,
+        executable: PathBuf,
+        args: Vec<String>,
+        mut cancel: watch::Receiver<bool>,
+        authorization: Option<Authorization>,
+    ) {
+        let mut session: Option<Session> = if let Some(auth) = authorization {
+            let store = self.1.clone();
+            let lookup =
+                tokio::task::spawn_blocking(move || crate::authorization::resolve(auth, &*store));
+            let resolved = tokio::select! {
+                biased;
+                _ = cancel.changed() => { self.finish("cancelled", None, "Authorization cancelled. No package manager was started.".into()); return; }
+                result = timeout(Duration::from_secs(60), lookup) => result,
+            };
+            match resolved {
+                Ok(Ok(Ok(s))) => Some(s),
+                Ok(Ok(Err(e))) => {
+                    self.finish("failed", None, e);
+                    return;
+                }
+                _ => {
+                    self.finish("failed", None, "Credential store did not respond. Unlock your keychain or enter the password without saving.".into());
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        let redaction = session
+            .as_ref()
+            .map(|s| Arc::new(Zeroizing::new(s.password.as_bytes().to_vec())));
+
         let mut cmd = Command::new(&executable);
         cmd.args(&args)
-            .stdin(Stdio::null())
+            .stdin(if session.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true)
@@ -261,16 +347,38 @@ impl Engine {
             }
         };
         let pid = child.id();
+        if let Some(ref session) = session {
+            let mut input = child.stdin.take().unwrap();
+            let write = async {
+                input.write_all(session.password.as_bytes()).await?;
+                input.write_all(b"\n").await?;
+                input.shutdown().await
+            };
+            let sent = tokio::select! {
+                biased;
+                _ = cancel.changed() => { stop_tree(pid, true).await; let _ = child.kill().await; self.finish("cancelled", None, "Authorization cancelled.".into()); return; }
+                result = timeout(Duration::from_secs(5), write) => result,
+            };
+            if !matches!(sent, Ok(Ok(()))) {
+                stop_tree(pid, true).await;
+                let _ = child.kill().await;
+                self.finish("failed", None, "Could not send credentials to sudo.".into());
+                return;
+            }
+        }
+
         let (tx, mut rx) = mpsc::channel(32);
         let out = tokio::spawn(read_stream(
             child.stdout.take().unwrap(),
             "stdout",
             tx.clone(),
+            redaction.clone(),
         ));
         let err = tokio::spawn(read_stream(
             child.stderr.take().unwrap(),
             "stderr",
             tx.clone(),
+            redaction.clone(),
         ));
         drop(tx);
         let mut cancelled = false;
@@ -301,10 +409,19 @@ impl Engine {
         }
         out.abort();
         err.abort();
+        let mut success_message = "Package manager completed successfully.".to_string();
+        if !cancelled && result.as_ref().is_ok_and(|s| s.success()) {
+            if let Some(session) = session.take().filter(|s| s.remember) {
+                let store = self.1.clone();
+                let saved =
+                    tokio::task::spawn_blocking(move || store.save(&session.password)).await;
+                success_message = match saved { Ok(Ok(())) => "Package manager completed successfully. Password saved in the OS keychain.".into(), Ok(Err(e)) => e, Err(_) => "Operation succeeded, but credential storage failed; password was not saved.".into() };
+            }
+        }
         match result {
             _ if cancelled => self.finish("cancelled", None, "Stopped. Partial changes may remain; inventory is being refreshed. Interrupted system transactions may require manager repair.".into()),
-            Ok(s) if s.success() => self.finish("succeeded", s.code(), "Package manager completed successfully.".into()),
-            Ok(s) => self.finish("failed", s.code(), format!("Manager exited with {}. Review the log. For sudo authorization errors, provision administrator access outside iPak; no password is stored. WinGet agreements must be reviewed in WinGet first.", s.code().map_or("a signal".into(), |v| v.to_string()))),
+            Ok(s) if s.success() => self.finish("succeeded", s.code(), success_message),
+            Ok(s) => self.finish("failed", s.code(), format!("Manager exited with {}. Review the log. For authorization errors, retry with your current login password. WinGet agreements must be reviewed in WinGet first.", s.code().map_or("a signal".into(), |v| v.to_string()))),
             Err(e) => self.finish("failed", None, e.to_string()),
         }
     }
@@ -313,13 +430,27 @@ async fn read_stream(
     mut reader: impl tokio::io::AsyncRead + Unpin,
     stream: &'static str,
     tx: mpsc::Sender<(&'static str, String)>,
+    secret: Option<Arc<Zeroizing<Vec<u8>>>>,
 ) {
     let mut buffer = [0; 4096];
+    let mut redactor = Redactor {
+        pending: Vec::new(),
+        secret,
+    };
     loop {
         match reader.read(&mut buffer).await {
-            Ok(0) | Err(_) => break,
+            Ok(0) | Err(_) => {
+                let bytes = redactor.push(&[], true);
+                if !bytes.is_empty() {
+                    let _ = tx
+                        .send((stream, String::from_utf8_lossy(&bytes).into_owned()))
+                        .await;
+                }
+                break;
+            }
             Ok(n) => {
-                let text: String = String::from_utf8_lossy(&buffer[..n])
+                let bytes = redactor.push(&buffer[..n], false);
+                let text: String = String::from_utf8_lossy(&bytes)
                     .chars()
                     .filter(|c| !c.is_control() || matches!(c, '\n' | '\t' | '\r'))
                     .collect();
@@ -328,6 +459,44 @@ async fn read_stream(
                 }
             }
         }
+    }
+}
+struct Redactor {
+    pending: Vec<u8>,
+    secret: Option<Arc<Zeroizing<Vec<u8>>>>,
+}
+impl Drop for Redactor {
+    fn drop(&mut self) {
+        self.pending.zeroize();
+    }
+}
+impl Redactor {
+    fn push(&mut self, bytes: &[u8], eof: bool) -> Vec<u8> {
+        let Some(secret) = self.secret.as_ref().filter(|s| !s.is_empty()) else {
+            return bytes.to_vec();
+        };
+        self.pending.extend_from_slice(bytes);
+        let mut output = Vec::new();
+        let mut index = 0;
+        while self.pending.len() - index >= secret.len() {
+            if self.pending[index..].starts_with(secret) {
+                output.extend_from_slice(b"[redacted]");
+                index += secret.len();
+            } else {
+                output.push(self.pending[index]);
+                index += 1;
+            }
+        }
+        self.pending.drain(..index);
+        if eof {
+            if !self.pending.is_empty() && secret.starts_with(&self.pending) {
+                output.extend_from_slice(b"[redacted]");
+            } else {
+                output.extend_from_slice(&self.pending);
+            }
+            self.pending.clear();
+        }
+        output
     }
 }
 async fn stop_tree(pid: Option<u32>, force: bool) {
@@ -575,5 +744,172 @@ printf '%s %s\n' "$1" "$4"
         assert_eq!(completed(&e).await.status, "cancelled");
         tokio::time::sleep(Duration::from_millis(1200)).await;
         assert!(!marker.exists());
+    }
+    #[test]
+    fn redacts_secrets_across_every_chunk_boundary() {
+        let secret = Arc::new(Zeroizing::new(b"test-only-password".to_vec()));
+        let data = b"before test-only-password after test-only-password";
+        for split in 0..=data.len() {
+            let mut r = Redactor {
+                pending: vec![],
+                secret: Some(secret.clone()),
+            };
+            let mut output = r.push(&data[..split], false);
+            output.extend(r.push(&data[split..], false));
+            output.extend(r.push(&[], true));
+            assert_eq!(
+                String::from_utf8(output).unwrap(),
+                "before [redacted] after [redacted]"
+            );
+        }
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn authorization_saves_only_after_success_and_never_in_snapshots() {
+        #[derive(Default)]
+        struct FakeStore(Mutex<Option<Zeroizing<String>>>);
+        impl CredentialStore for FakeStore {
+            fn load(&self) -> Result<Zeroizing<String>, String> {
+                self.0
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .ok_or("No saved credential".into())
+            }
+            fn save(&self, secret: &str) -> Result<(), String> {
+                *self.0.lock().unwrap() = Some(Zeroizing::new(secret.into()));
+                Ok(())
+            }
+            fn delete(&self) -> Result<(), String> {
+                *self.0.lock().unwrap() = None;
+                Ok(())
+            }
+        }
+        let store = Arc::new(FakeStore::default());
+        let e = Engine(Arc::new(Mutex::new(State::default())), store.clone());
+        let auth = || Authorization {
+            password: Some("test-only-password".into()),
+            use_saved: false,
+            remember: true,
+            consent_to_store: true,
+        };
+        for code in [1, 0] {
+            let script = format!("IFS= read -r password; printf '%s' \"$password\"; exit {code}");
+            e.launch_authorized(
+                request(),
+                "/bin/sh".into(),
+                vec!["-c".into(), script],
+                Some(auth()),
+            )
+            .unwrap();
+            let op = completed(&e).await;
+            assert_eq!(op.status, if code == 0 { "succeeded" } else { "failed" });
+            assert!(!serde_json::to_string(&op)
+                .unwrap()
+                .contains("test-only-password"));
+            assert!(op.logs.iter().any(|l| l.text.contains("[redacted]")));
+            assert_eq!(store.0.lock().unwrap().is_some(), code == 0);
+        }
+        e.launch_authorized(
+            request(),
+            "/bin/sh".into(),
+            vec![
+                "-c".into(),
+                "IFS= read -r password; test \"$password\" = test-only-password".into(),
+            ],
+            Some(Authorization {
+                password: None,
+                use_saved: true,
+                remember: false,
+                consent_to_store: false,
+            }),
+        )
+        .unwrap();
+        assert_eq!(completed(&e).await.status, "succeeded");
+        store.delete().unwrap();
+        assert!(store.load().is_err());
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn failed_keychain_never_falls_back_to_a_file() {
+        struct Unavailable;
+        impl CredentialStore for Unavailable {
+            fn load(&self) -> Result<Zeroizing<String>, String> {
+                Err("Keychain locked".into())
+            }
+            fn save(&self, _: &str) -> Result<(), String> {
+                Err("Password was not saved: keychain locked".into())
+            }
+            fn delete(&self) -> Result<(), String> {
+                Err("Keychain locked".into())
+            }
+        }
+        let e = Engine(
+            Arc::new(Mutex::new(State::default())),
+            Arc::new(Unavailable),
+        );
+        e.launch_authorized(
+            request(),
+            "/nonexistent".into(),
+            vec![],
+            Some(Authorization {
+                password: None,
+                use_saved: true,
+                remember: false,
+                consent_to_store: false,
+            }),
+        )
+        .unwrap();
+        assert_eq!(completed(&e).await.message, "Keychain locked");
+        e.launch_authorized(
+            request(),
+            "/bin/sh".into(),
+            vec!["-c".into(), "read password; exit 0".into()],
+            Some(Authorization {
+                password: Some("fixture-secret".into()),
+                use_saved: false,
+                remember: true,
+                consent_to_store: true,
+            }),
+        )
+        .unwrap();
+        let op = completed(&e).await;
+        assert_eq!(op.status, "succeeded");
+        assert!(op.message.contains("not saved"));
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cancelling_authorization_does_not_save_or_start_a_manager() {
+        struct Slow;
+        impl CredentialStore for Slow {
+            fn load(&self) -> Result<Zeroizing<String>, String> {
+                std::thread::sleep(Duration::from_millis(150));
+                Ok(Zeroizing::new("fixture".into()))
+            }
+            fn save(&self, _: &str) -> Result<(), String> {
+                panic!("cancelled authorization cannot persist")
+            }
+            fn delete(&self) -> Result<(), String> {
+                Ok(())
+            }
+        }
+        let e = Engine(Arc::new(Mutex::new(State::default())), Arc::new(Slow));
+        let id = e
+            .launch_authorized(
+                request(),
+                "/nonexistent".into(),
+                vec![],
+                Some(Authorization {
+                    password: None,
+                    use_saved: true,
+                    remember: false,
+                    consent_to_store: false,
+                }),
+            )
+            .unwrap();
+        e.cancel(id).unwrap();
+        let op = completed(&e).await;
+        assert_eq!(op.status, "cancelled");
+        assert!(op.message.contains("No package manager"));
     }
 }

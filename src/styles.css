@@ -85,3 +85,8 @@ body { font-size: 14px; }
 .workspace-switch > span:nth-child(2) { min-width: 0; }
 .workspace-switch strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media(max-height:850px) { .local-card { display: none; }.sidebar { padding-top: 22px; }.sidebar-label { margin-top: 20px; }.sidebar-managers { margin-top: 20px; }.brand { margin-bottom: 22px; } }
+.authorization-box { padding: 20px; margin: 20px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }
+.authorization-box h3 { font-size: 17px; margin-bottom: 12px; }.authorization-box p { font-size: 13px; line-height: 1.75; color: var(--muted); margin-bottom: 14px; }
+.authorization-box label { font-size: 14px; line-height: 1.6; }.authorization-choice { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; }.authorization-choice input { margin-top: 5px; accent-color: var(--accent); }
+.authorization-box input[type=password] { display: block; width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--input); color: var(--text); font-size: 16px; margin-top: 8px; }
+.forget-credential { font-size: 13px; text-decoration: underline; color: var(--accent); padding: 4px 0; }
