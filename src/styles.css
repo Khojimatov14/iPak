@@ -90,3 +90,5 @@ body { font-size: 14px; }
 .authorization-box label { font-size: 14px; line-height: 1.6; }.authorization-choice { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; }.authorization-choice input { margin-top: 5px; accent-color: var(--accent); }
 .authorization-box input[type=password] { display: block; width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--input); color: var(--text); font-size: 16px; margin-top: 8px; }
 .forget-credential { font-size: 13px; text-decoration: underline; color: var(--accent); padding: 4px 0; }
+.credential-settings { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 16px; }.credential-settings h3 { font-size: 15px; }.credential-settings p { font-size: 13px; line-height: 1.7; color: var(--muted); margin: 10px 0 14px; }.settings-dialog { max-height: 90vh; overflow-y: auto; }
+.manager-picker { display: grid; gap: 10px; margin-top: 24px; font-size: 13px; color: var(--muted); }.manager-picker select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--input); color: var(--text); font-size: 14px; }
