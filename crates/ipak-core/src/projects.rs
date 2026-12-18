@@ -63,7 +63,7 @@ fn environment(root: &Path) -> Result<Option<PathBuf>, String> {
                 return Err("Environment directories must belong to the selected project, not be symbolic links.".into());
             }
             let cfg = dir.join("pyvenv.cfg");
-            let cfg_path = cfg.canonicalize().map_err(|_| {
+            let cfg_path = dunce::canonicalize(&cfg).map_err(|_| {
                 "An existing environment is incomplete. Choose another project or repair it first."
             })?;
             if !cfg_path.starts_with(&dir) {
@@ -107,9 +107,7 @@ fn requirements(root: &Path) -> Vec<String> {
     found
 }
 fn confined_file(root: &Path, path: &Path) -> Result<PathBuf, String> {
-    let p = path
-        .canonicalize()
-        .map_err(|_| "Requirements file no longer exists")?;
+    let p = dunce::canonicalize(path).map_err(|_| "Requirements file no longer exists")?;
     if !p.starts_with(root) || !p.is_file() {
         return Err("Requirements file must be inside the selected project.".into());
     }
@@ -117,7 +115,7 @@ fn confined_file(root: &Path, path: &Path) -> Result<PathBuf, String> {
 }
 impl Projects {
     pub fn select(&self, path: PathBuf) -> Result<Project, String> {
-        let root = path.canonicalize().map_err(|e| e.to_string())?;
+        let root = dunce::canonicalize(path).map_err(|e| e.to_string())?;
         if !root.is_dir() {
             return Err("Choose a project folder.".into());
         }
