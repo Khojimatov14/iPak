@@ -21,14 +21,18 @@ fn save_preferences(
     ipak_core::store::save(&db_path(&app)?, &preferences)
 }
 #[tauri::command]
-fn get_install_plan(manager: String, package: String) -> Result<ipak_core::InstallPlan, String> {
-    ipak_core::install_plan(&manager, &package)
+async fn search_packages(
+    service: tauri::State<'_, ipak_core::catalog::Catalog>,
+    query: String,
+    manager: Option<String>,
+) -> Result<ipak_core::catalog::SearchReport, String> {
+    service.search(query, manager).await
 }
 #[tauri::command]
-fn get_operation_plan(
-    request: ipak_core::operations::Request,
-) -> Result<ipak_core::InstallPlan, String> {
-    ipak_core::operations::plan(&request)
+async fn get_updates(
+    service: tauri::State<'_, ipak_core::catalog::Catalog>,
+) -> Result<ipak_core::catalog::UpdateReport, String> {
+    Ok(service.updates().await)
 }
 #[tauri::command]
 async fn start_operation(
@@ -40,8 +44,8 @@ async fn start_operation(
 #[tauri::command]
 fn get_operation(
     engine: tauri::State<'_, ipak_core::operations::Engine>,
-) -> Option<ipak_core::operations::Operation> {
-    engine.snapshot()
+) -> Option<ipak_core::operations::Summary> {
+    engine.summary()
 }
 #[tauri::command]
 fn cancel_operation(
@@ -87,12 +91,13 @@ fn close_session(app: &tauri::AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .manage(ipak_core::operations::Engine::default())
+        .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
             get_dashboard,
             get_preferences,
             save_preferences,
-            get_install_plan,
-            get_operation_plan,
+            search_packages,
+            get_updates,
             start_operation,
             get_operation,
             cancel_operation,

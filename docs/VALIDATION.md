@@ -72,3 +72,12 @@ Broker tests cover repeated use, cancel, owner EOF, framing limits and interrupt
 frame reads. `osacompile` accepted the native prompt without executing it.
 Actual OS approval and real manager transactions are left for the user's manual
 test; no user's password is entered by automated tests.
+
+## Direct-action package workspace
+
+Review/command/terminal UI has been removed. New checks cover exact manager/package
+actions, update-only candidates, debounce/stale-result rejection, direct native
+start with no modal, and product-facing progress summaries without terminal data.
+The local read-only MacPorts integration test passed against the actual `ffmpeg`
+catalog entry, featured entries and update check. No package was changed by that
+test. See [workspace behavior](PACKAGE-WORKSPACE.md) for adapter limitations.

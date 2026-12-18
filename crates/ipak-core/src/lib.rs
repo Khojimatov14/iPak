@@ -8,6 +8,7 @@ use tokio::{process::Command, time::timeout};
 
 pub mod admin_session;
 pub mod authorization;
+pub mod catalog;
 pub mod operations;
 pub mod store;
 
@@ -168,6 +169,18 @@ async fn output(path: &Path, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&result.stdout).into_owned())
 }
 pub fn parse_inventory(kind: ManagerKind, text: &str) -> Vec<InstalledPackage> {
+    if matches!(kind, ManagerKind::Winget) {
+        return catalog::parse_winget(text)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| InstalledPackage {
+                id: format!("winget:{}", p.id),
+                name: p.id,
+                version: p.version,
+                manager: "winget".into(),
+            })
+            .collect();
+    }
     let mut packages = Vec::new();
     for line in text.lines() {
         let fields: Vec<&str> = line.split_whitespace().collect();
@@ -217,7 +230,31 @@ async fn scan(kind: ManagerKind) -> (Manager, Vec<InstalledPackage>) {
         }
     }
     if matches!(kind, ManagerKind::Winget) {
-        manager.error = Some("Connected. Structured inventory support is being prepared.".into());
+        match output(&path, kind.inventory_args()).await {
+            Ok(text) => match catalog::parse_winget(&text) {
+                Ok(rows) => {
+                    let packages: Vec<_> = rows
+                        .into_iter()
+                        .map(|p| InstalledPackage {
+                            id: format!("winget:{}", p.id),
+                            name: p.id,
+                            version: p.version,
+                            manager: "winget".into(),
+                        })
+                        .collect();
+                    manager.package_count = packages.len();
+                    return (manager, packages);
+                }
+                Err(_) => {
+                    manager.error =
+                        Some("WinGet inventory could not be read in this output language.".into())
+                }
+            },
+            Err(_) => manager.error = Some(
+                "WinGet inventory could not be read. Check its source agreements and connection."
+                    .into(),
+            ),
+        }
         return (manager, vec![]);
     }
     let inventory_path = if matches!(kind, ManagerKind::Apt) {

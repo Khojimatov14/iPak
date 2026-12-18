@@ -5,9 +5,13 @@ export interface Manager { id: string; name: string; available: boolean; version
 export interface InstalledPackage { id: string; name: string; version: string; manager: string }
 export interface Dashboard { platform: string; arch: string; managers: Manager[]; packages: InstalledPackage[]; scannedAt: number }
 export interface Preferences { theme: 'dark' | 'light'; compact: boolean; reduceMotion: boolean }
-export interface InstallPlan { manager: string; executable: string; args: string[]; requiresElevation: boolean; executableEnabled: boolean }
-export interface Activity { id: string; title: string; detail: string; time: Date; kind: 'scan' | 'settings' | 'plan' }
+export interface Activity { id: string; title: string; detail: string; time: Date; kind: 'scan' | 'settings' | 'operation' }
 export type OperationAction = 'install' | 'remove' | 'update'
 export interface OperationRequest { manager: string; package: string; action: OperationAction }
-export interface OperationLog { sequence: number; stream: string; text: string }
-export interface Operation { id: number; request: OperationRequest; status: 'running' | 'cancelling' | 'succeeded' | 'failed' | 'cancelled'; logs: OperationLog[]; droppedLogs: number; exitCode: number | null; message: string }
+export interface Operation { id: number; request: OperationRequest; status: 'running' | 'cancelling' | 'succeeded' | 'failed' | 'cancelled'; phase: string; message: string }
+export interface NativePackage { id: string; package: string; name: string; manager: string; description: string; version: string | null; category: string }
+export interface PackageItem extends NativePackage { icon: string; color: string }
+export interface ManagerIssue { manager: string; message: string }
+export interface SearchReport { packages: NativePackage[]; issues: ManagerIssue[]; truncated: boolean }
+export interface PackageUpdate { manager: string; package: string; installedVersion: string; availableVersion: string }
+export interface UpdateReport { packages: PackageUpdate[]; issues: ManagerIssue[]; checkedManagers: string[] }

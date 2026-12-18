@@ -686,3 +686,139 @@ printf '%s %s\n' "$1" "$4"
         assert!(!marker.exists());
     }
 }
+
+/// Product-facing state intentionally omits terminal output, commands and exit codes.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Summary {
+    pub id: u64,
+    pub request: Request,
+    pub status: String,
+    pub phase: String,
+    pub message: String,
+}
+impl Engine {
+    pub fn summary(&self) -> Option<Summary> {
+        let op = self.snapshot()?;
+        let running = ["running", "cancelling"].contains(&op.status.as_str());
+        let phase = if !running {
+            op.status.clone()
+        } else if op.status == "cancelling" {
+            "stopping".into()
+        } else if plan(&op.request).is_ok_and(|p| p.requires_elevation)
+            && !self.admin_session_active()
+        {
+            "authorizing".into()
+        } else {
+            op.logs
+                .iter()
+                .rev()
+                .find_map(|l| {
+                    let t = l.text.to_lowercase();
+                    if t.contains("cleaning") || t.contains("finishing") {
+                        Some("finishing")
+                    } else if t.contains("downloading")
+                        || t.contains("fetching")
+                        || t.contains("attempting to fetch")
+                        || t.starts_with("get:")
+                    {
+                        Some("downloading")
+                    } else if t.contains("extracting")
+                        || t.contains("configuring")
+                        || t.contains("building")
+                        || t.contains("preparing")
+                    {
+                        Some("preparing")
+                    } else if t.contains("installing")
+                        || t.contains("activating")
+                        || t.contains("setting up")
+                        || t.contains("unpacking")
+                    {
+                        Some("applying")
+                    } else if t.contains("removing") || t.contains("uninstalling") {
+                        Some("removing")
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or("working")
+                .into()
+        };
+        let message = match op.status.as_str() {
+            "succeeded" => "Your workspace has been updated.".into(),
+            "cancelled" => "Stopped. Some changes may already have been applied.".into(),
+            "failed" => {
+                let detail = op.message.to_lowercase();
+                let tail = op
+                    .logs
+                    .iter()
+                    .rev()
+                    .take(8)
+                    .map(|l| l.text.to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if detail.contains("authorization") || detail.contains("polkit") {
+                    "Administrator approval was not completed. Please try again.".into()
+                } else if tail.contains("could not resolve")
+                    || tail.contains("failed to connect")
+                    || tail.contains("network is unreachable")
+                {
+                    "The manager could not connect. Check your internet connection and try again."
+                        .into()
+                } else if tail.contains("depends on")
+                    || tail.contains("dependent")
+                    || tail.contains("unmet dependencies")
+                {
+                    "Other tools depend on this package. Check its dependencies before trying again.".into()
+                } else {
+                    "The package manager could not finish this change. Your installed list has been refreshed.".into()
+                }
+            }
+            _ => String::new(),
+        };
+        Some(Summary {
+            id: op.id,
+            request: op.request,
+            status: op.status,
+            phase,
+            message,
+        })
+    }
+}
+#[cfg(test)]
+mod summary_tests {
+    use super::*;
+    #[test]
+    fn product_state_exposes_phase_without_terminal_details() {
+        let engine = Engine::default();
+        engine.0.lock().unwrap().current = Some(Operation {
+            id: 1,
+            request: Request {
+                manager: "homebrew".into(),
+                package: "jq".into(),
+                action: Action::Install,
+            },
+            status: "running".into(),
+            logs: VecDeque::from([Log {
+                sequence: 1,
+                stream: "stdout".into(),
+                text: "Downloading package files; internal-command-details".into(),
+            }]),
+            dropped_logs: 0,
+            exit_code: None,
+            message: "internal-command-details".into(),
+        });
+        let summary = engine.summary().unwrap();
+        assert_eq!(summary.phase, "downloading");
+        let json = serde_json::to_value(summary).unwrap();
+        assert!(json.get("logs").is_none());
+        assert!(json.get("exitCode").is_none());
+        assert!(!json.to_string().contains("internal-command-details"));
+        engine.finish("failed", Some(7), "internal-command-details".into());
+        assert!(!engine
+            .summary()
+            .unwrap()
+            .message
+            .contains("internal-command-details"));
+    }
+}

@@ -23,20 +23,19 @@ pnpm dev
 The browser preview is explicitly labeled and uses sample inventory. The desktop
 app reads actual local managers; it never substitutes sample data for a failed scan.
 
-## Current foundation
+## Current workspace
 
-- Premium Midnight/Daylight workspace, search, category filters, pinned tools,
-  grid/list layout, package review drawer, settings and session activity.
-- Native read-only detection for Homebrew/MacPorts, WinGet and APT.
-- Installed inventory for Homebrew formulae, active MacPorts ports and installed
-  dpkg packages. WinGet detection works; structured WinGet inventory is pending.
-- SQLite-backed preferences in the OS-standard application data directory.
-- Confirmed native install/remove/update jobs with live stdout/stderr, cancellation,
-  bounded logs, single-operation exclusion and inventory refresh.
-- MacPorts/APT native OS authorization and a process-bound administrator session.
-  No password input or storage in iPak. See [authorization](docs/AUTHORIZATION.md).
-- A curated starter catalog, not a live universal package/version registry.
-- No cloud service, account, telemetry, Python service, or Go runtime.
+- Compact grid/list package cards with direct Install, Remove and real Update actions.
+- Live manager catalog search for MacPorts, Homebrew formulae, APT and WinGet.
+- Native installed inventory and manager-reported available updates, with visible
+  errors for incomplete/unrecognized manager output.
+- A premium bottom progress card with observed stages, elapsed time and cancellation.
+  No command review, terminal/log view or fabricated progress percentage.
+- Native OS authorization and process-bound administrator sessions for MacPorts/APT.
+- SQLite appearance preferences and local pins; no cloud/account service.
+
+See [package workspace behavior and adapter limits](docs/PACKAGE-WORKSPACE.md)
+and [system authorization](docs/AUTHORIZATION.md).
 
 The old CLI and its release remain archived:
 

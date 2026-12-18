@@ -1,10 +1,9 @@
 # Local package operations
 
-In the desktop app, select a package, review **Install**, **Update**, or **Remove**,
-and confirm. Installed inventory has direct Update/Remove review buttons. The
-catalog also exposes these actions when inventory is unavailable (including
-WinGet); the manager reports if a target is not installed. Browser preview never
-executes operations.
+In the desktop app, click Install, Remove or Update directly on a package card.
+Update appears only for manager-reported update candidates. A bottom progress card
+shows observed stages, elapsed time and Cancel; no review or terminal panel is shown.
+Browser preview never executes operations. See [package workspace](PACKAGE-WORKSPACE.md).
 
 Only manager, package identifier, and action cross IPC. Rust reconstructs fixed
 argument arrays, validates identifiers, checks the current OS and resolves the
@@ -20,8 +19,8 @@ manager executable locally. No arbitrary shell script/path/arguments are accepte
 One mutation runs at a time, even across multiple windows/IPC requests. The UI
 polls native state every 500 ms. stdout/stderr are read in bounded chunks through
 a bounded channel, with the last 1,200 chunks retained in memory (at most about
-4.9 MB raw output). The panel includes copy logs, follow output, exit code, and
-terminal status. Progress is indeterminate; package managers do not provide a
+4.9 MB raw output). The product-facing IPC omits terminal output and exit codes; internal bounded
+output is used only to classify progress stages and friendly errors. Progress is indeterminate; package managers do not provide a
 consistent machine-readable percentage. UI activity stores session summaries;
 logs belong to the latest operation and are not a durable audit database.
 
