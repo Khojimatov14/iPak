@@ -1,6 +1,6 @@
 [package]
 name = "ipak-desktop"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 description = "A considered workspace for your package managers"
 edition = "2021"
 rust-version = "1.85"
@@ -15,5 +15,6 @@ serde = { version = "1", features = ["derive"] }
 ipak-core = { path = "../crates/ipak-core" }
 tokio = { version = "1", features = ["time"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
 [features]
 custom-protocol = ["tauri/custom-protocol"]

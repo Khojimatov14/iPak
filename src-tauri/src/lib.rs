@@ -1,5 +1,17 @@
 use tauri::Manager;
 #[tauri::command]
+fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = ipak_core::feedback::report_url(
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+    );
+    app.opener().open_url(url, None::<&str>).map_err(|_| {
+        "Could not open your browser. Visit github.com/Khojimatov14/iPak/issues.".into()
+    })
+}
+#[tauri::command]
 async fn get_dashboard() -> Result<ipak_core::Dashboard, String> {
     Ok(ipak_core::dashboard().await)
 }
@@ -152,6 +164,7 @@ fn close_session(app: &tauri::AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(ipak_core::projects::Projects::default())
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
@@ -163,6 +176,7 @@ pub fn run() {
             get_environment_packages,
             start_environment_change,
             get_manager_updates,
+            open_issue_report,
             get_dashboard,
             get_preferences,
             save_preferences,

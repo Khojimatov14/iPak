@@ -1,0 +1,133 @@
+name: Desktop beta installers
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'desktop-v*-beta.*'
+permissions:
+  contents: read
+concurrency:
+  group: desktop-beta-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    name: Beta (${{ matrix.platform }})
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-intel
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+            bundles: dmg
+          # Building on Intel avoids the hosted ARM capacity queue. Rust/Clang cross-compile the ARM binary.
+          - platform: macos-apple-silicon
+            os: macos-15-intel
+            target: aarch64-apple-darwin
+            bundles: dmg
+          - platform: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+          - platform: linux-x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
+    runs-on: ${{ matrix.os }}
+    env:
+      CI: 'true'
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+          components: rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: beta-${{ matrix.target }}
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf xdg-utils libfuse2 python3-venv
+      - run: node scripts/validate-beta.mjs
+      - run: node --test scripts/beta-assets.test.mjs
+      - run: pnpm install --frozen-lockfile
+      - run: cargo fmt --all -- --check
+      - run: cargo test -p ipak-core --locked
+      - run: cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignored
+      - run: pnpm test
+      - name: Browser interaction checks
+        if: runner.os == 'Linux'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - name: Build installer
+        run: pnpm tauri build --target '${{ matrix.target }}' --bundles '${{ matrix.bundles }}' -- --locked
+      - name: Verify macOS signature and binary architecture
+        if: runner.os == 'macOS'
+        env:
+          RELEASE_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          app_bundle=$(find "target/$RELEASE_TARGET/release/bundle/macos" -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app_bundle"
+          codesign --verify --deep --strict "$app_bundle"
+          expected_arch=x86_64
+          if [[ "$RELEASE_TARGET" == aarch64-* ]]; then expected_arch=arm64; fi
+          lipo -verify_arch "$expected_arch" "$app_bundle/Contents/MacOS/ipak-desktop"
+      - name: Collect and checksum installers
+        run: node scripts/collect-beta-assets.mjs '${{ matrix.platform }}' '${{ matrix.target }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: beta-${{ matrix.platform }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 30
+  draft:
+    name: Assemble complete draft beta
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Validate beta version
+        id: beta
+        run: node scripts/validate-beta.mjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: beta-*
+          path: release-assets
+          merge-multiple: true
+      - run: node scripts/verify-beta-assets.mjs
+      - name: Upload installers to a draft prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BETA_TAG: ${{ steps.beta.outputs.tag }}
+          BETA_VERSION: ${{ steps.beta.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$BETA_TAG" --json isDraft >/dev/null 2>&1; then
+            is_draft=$(gh release view "$BETA_TAG" --json isDraft --jq .isDraft)
+            test "$is_draft" = true || { echo 'Refusing to overwrite a published release'; exit 1; }
+          else
+            gh release create "$BETA_TAG" --target "$GITHUB_SHA" --draft --prerelease --title "iPak Desktop $BETA_VERSION — Open beta" --notes-file "docs/releases/$BETA_VERSION.md"
+          fi
+          gh release edit "$BETA_TAG" --target "$GITHUB_SHA" --draft --prerelease --title "iPak Desktop $BETA_VERSION — Open beta" --notes-file "docs/releases/$BETA_VERSION.md"
+          gh release upload "$BETA_TAG" release-assets/iPak_* release-assets/SHA256SUMS.txt --clobber
+          echo "Prepared draft: $BETA_TAG. Publication is a separate manual step." >> "$GITHUB_STEP_SUMMARY"

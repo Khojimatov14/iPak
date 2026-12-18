@@ -157,3 +157,4 @@ body { font-size: 14px; }
 .collection-controls .filter-button.selected { color: var(--pin-color); background: var(--pin-bg); border-color: var(--pin-border); box-shadow: inset 0 1px #ffffff12; }
 .collection-controls .filter-button.selected svg { fill: currentColor; stroke: currentColor; }
 .collection-controls .filter-button:hover { color: var(--pin-color); border-color: var(--pin-border); }
+.feedback-settings { padding: 22px 0; margin-top: 22px; border-top: 1px solid var(--line); }.feedback-settings strong { font-size: 14px; font-weight: 550; }.feedback-settings p { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 7px 0 14px; }.feedback-settings .ui-button { font-size: 13px; width: 100%; justify-content: center; }

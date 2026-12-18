@@ -1,0 +1,62 @@
+name: Bug report / Muammo haqida xabar
+description: Report a problem with the iPak desktop beta.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing iPak. Reports are public. Do not include passwords, tokens, private project paths, or unreviewed logs.
+        iPak does not attach or send logs automatically.
+  - type: input
+    id: version
+    attributes:
+      label: iPak version
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - macOS (Intel)
+        - macOS (Apple Silicon)
+        - Windows (x64)
+        - Windows (ARM64)
+        - Linux (x64)
+        - Linux (ARM64)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: Operating system version
+      placeholder: macOS 15 / Windows 11 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: manager
+    attributes:
+      label: Package manager or environment
+      placeholder: MacPorts / Homebrew / APT / WinGet / global pip / project .venv
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you click or do before the problem appeared?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: You may attach screenshots after reviewing them for private information.
+    validations:
+      required: true

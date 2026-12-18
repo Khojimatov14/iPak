@@ -93,3 +93,9 @@ cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignore
 Manager release checks (including global pip) start once when iPak opens. The result, including any connection failure, remains cached for the application session. Navigating back to Managers does not repeat the request; **Check connections** explicitly refreshes it. Global pip's own Refresh action and completed global-package changes may refresh its package inventory.
 
 Discover offers a broader selection of common tools from each supported manager's real catalog. Results, searches and pinned filters are paginated locally in groups of 12; changing a search or filter returns to the first page. Selection controls for environment package removal share the **Select visible packages** row.
+
+### Open beta installers
+
+Desktop beta preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop beta installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft prerelease**. Publication is a separate review step. The first beta is not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
+
+Use **Settings → Muammo haqida xabar berish** to open the public bug report form. Only the app version and generic platform are prefilled; logs and project data are not automatically sent.

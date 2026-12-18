@@ -9,6 +9,7 @@ use tokio::{process::Command, time::timeout};
 pub mod admin_session;
 pub mod authorization;
 pub mod catalog;
+pub mod feedback;
 pub mod manager_updates;
 pub mod operations;
 pub mod pip;
