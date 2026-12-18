@@ -144,3 +144,16 @@ body { font-size: 14px; }
 .catalog-pagination > div { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }.catalog-pagination button { min-width: 33px; height: 33px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--surface); }.catalog-pagination button[aria-current=page] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }.catalog-pagination button:disabled { opacity: .35; cursor: default; }.catalog-pagination button:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
 .brand .logo-symbol { width: 35px; height: 35px; flex-basis: 35px; }
 .workspace-switch .workspace-avatar { width: 32px; height: 32px; flex-basis: 32px; }
+/* Favorites have a distinct, solid star and a quiet gold surface in either theme. */
+:root { --pin-color: #edc578; --pin-bg: #30291e; --pin-border: #6c5631; --pin-hover-bg: #3a3021; }
+:root[data-theme=light] { --pin-color: #8c5b09; --pin-bg: #fff3d7; --pin-border: #d9ba7b; --pin-hover-bg: #fce9bc; }
+.package-tile .tile-actions > .pin-button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px; padding: 0; border-radius: 9px; border: 1px solid transparent; color: var(--muted); opacity: 1; background: transparent; transition: color .15s,background .15s,border-color .15s,transform .15s; }
+.package-tile .tile-actions > .pin-button:hover { color: var(--pin-color); background: var(--pin-bg); border-color: var(--pin-border); }
+.package-tile .tile-actions > .pin-button.pinned { color: var(--pin-color); background: var(--pin-bg); border-color: var(--pin-border); box-shadow: inset 0 1px #ffffff12; }
+.package-tile .tile-actions > .pin-button.pinned:hover { background: var(--pin-hover-bg); }
+.package-tile .pin-button.pinned svg { fill: currentColor; stroke: currentColor; }
+.package-tile .pin-button:not(.pinned) svg { fill: none; }
+.package-tile .tile-actions > .pin-button:active { transform: scale(.94); }
+.collection-controls .filter-button.selected { color: var(--pin-color); background: var(--pin-bg); border-color: var(--pin-border); box-shadow: inset 0 1px #ffffff12; }
+.collection-controls .filter-button.selected svg { fill: currentColor; stroke: currentColor; }
+.collection-controls .filter-button:hover { color: var(--pin-color); border-color: var(--pin-border); }
