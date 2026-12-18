@@ -89,3 +89,7 @@ cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignore
 ```
 
 **Global pip** has its own Managers card and package workspace. It uses a detected base Python, ignoring virtual-environment interpreters in PATH. Global install/update/remove and pip self-updates share the application operation queue. Python isolated mode and `--no-user` prevent writes from silently falling back to a different scope; OS-managed Python protection is respected, without sudo or `--break-system-packages`. The global workspace displays its interpreter path and version. Project dependencies remain in Environments. Global pip packages are shown in this dedicated workspace rather than mixed into the operating-system manager inventory.
+
+Manager release checks (including global pip) start once when iPak opens. The result, including any connection failure, remains cached for the application session. Navigating back to Managers does not repeat the request; **Check connections** explicitly refreshes it. Global pip's own Refresh action and completed global-package changes may refresh its package inventory.
+
+Discover offers a broader selection of common tools from each supported manager's real catalog. Results, searches and pinned filters are paginated locally in groups of 12; changing a search or filter returns to the first page. Selection controls for environment package removal share the **Select visible packages** row.

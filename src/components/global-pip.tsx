@@ -1,37 +1,18 @@
-import { useEffect, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { useEffect, useRef, useState } from 'react'
+import { useCachedPip } from '../hooks/use-manager-checks'
 import { ArrowRight, ArrowUpRight, Box, Check, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from './ui/button'
-import { isDesktop } from '../lib/bridge'
 import type { OperationRequest } from '../lib/types'
-interface PipPackage { name: string; version: string; latest_version?: string }
-interface GlobalPip { python: string; pythonVersion: string; version: string; packages: PipPackage[]; outdated: PipPackage[]; issue: string | null }
-function useGlobalPip(revision: number) {
-  const [data, setData] = useState<GlobalPip | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    if (!isDesktop) return
-    let stale = false; setLoading(true); setError('')
-    void (async () => { try {
-      const snapshot = await invoke<GlobalPip>('get_global_pip', { outdated: false })
-      if (!snapshot?.packages || !snapshot.python) throw Error('Global pip could not be detected.')
-      if (stale) return; setData(snapshot)
-      const checked = await invoke<GlobalPip>('get_global_pip', { outdated: true }); if (!stale) setData(checked)
-    } catch (e) { if (!stale) setError(String(e)) } finally { if (!stale) setLoading(false) } })()
-    return () => { stale = true }
-  }, [revision, attempt])
-  return { data, loading, error, refresh: () => setAttempt(n => n + 1) }
-}
-export function GlobalPipCard({ revision, busy, onExplore, onUpdate }: { revision: number; busy: boolean; onExplore: () => void; onUpdate: (request: OperationRequest) => Promise<void> }) {
-  const { data, loading, error } = useGlobalPip(revision)
+export function GlobalPipCard({ busy, onExplore, onUpdate }: { revision: number; busy: boolean; onExplore: () => void; onUpdate: (request: OperationRequest) => Promise<void> }) {
+  const { data, loading, error } = useCachedPip()
   const [startError, setStartError] = useState('')
   const update = data?.outdated.find(p => p.name.toLowerCase() === 'pip')
   return <article className="manager-card compact-manager global-pip-card"><div className="compact-manager-header"><span className="manager-logo"><Box size={22} /></span><div><h3>pip <span className="scope-label">Global</span></h3><p>{data ? `pip ${data.version} · ${data.pythonVersion}` : loading ? 'Detecting Python…' : 'Not detected'}</p></div><span className={`status-dot ${data ? 'online' : ''}`} /></div><div className="compact-manager-meta"><span>{data ? `${data.packages.length} packages` : 'Base Python environment'}</span><span>{loading ? 'Checking version…' : update ? `New: ${update.latest_version}` : error || data?.issue ? 'Check unavailable' : data ? 'Up to date' : ''}</span></div>{(error || data?.issue || startError) && <p className="manager-error">{startError || error || data?.issue}</p>}{data && <div className="compact-manager-actions"><Button size="sm" variant="ghost" onClick={onExplore}>Manage global packages <ArrowRight size={13} /></Button>{update && !loading && !error && <Button size="sm" disabled={busy} onClick={() => { void onUpdate({ manager: 'pip', package: 'pip', action: 'managerupdate' }).catch(e => setStartError(String(e))) }}><ArrowUpRight size={13} /> Update manager</Button>}</div>}</article>
 }
 export function GlobalPipWorkspace({ revision, busy, onStart }: { revision: number; busy: boolean; onStart: (request: OperationRequest) => Promise<void> }) {
-  const { data, loading, error, refresh } = useGlobalPip(revision)
+  const { data, loading, error, refresh } = useCachedPip()
+  const previousRevision = useRef(revision)
+  useEffect(() => { if (previousRevision.current !== revision) { previousRevision.current = revision; void refresh() } }, [revision, refresh])
   const [name, setName] = useState('')
   const [filter, setFilter] = useState('')
   const [pending, setPending] = useState(false)

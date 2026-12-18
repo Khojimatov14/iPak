@@ -72,3 +72,28 @@ test('Discover artwork stays on the right at desktop sizes', async ({ page }) =>
     expect(boxes.artRight).toBeLessThanOrEqual(boxes.viewport)
   }
 })
+
+test('Discover pages contain twelve tools and reset after searching', async ({ page }) => {
+  await page.goto('/'); await expect(page.locator('.package-tile')).toHaveCount(12)
+  await expect(page.getByRole('navigation', { name: 'Package pagination' })).toBeVisible()
+  const first = await page.locator('.package-tile h3').allTextContents()
+  await page.getByRole('button', { name: 'Next package page', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Package page 2', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('.package-tile')).toHaveCount(12)
+  const second = await page.locator('.package-tile h3').allTextContents()
+  expect(second.some(name => first.includes(name))).toBe(false)
+  await page.getByRole('textbox', { name: 'Search packages' }).fill('docker')
+  await expect(page.locator('.package-tile')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Package page 1', exact: true })).toHaveAttribute('aria-current', 'page')
+})
+
+test('sidebar icon frames stay square beside long labels', async ({ page }) => {
+  await page.goto('/')
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 960 })
+    const icons = await page.locator('.brand .logo-symbol, .workspace-switch .workspace-avatar').evaluateAll(nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return { width: r.width, height: r.height } }))
+    expect(icons).toHaveLength(2)
+    for (const icon of icons) { expect(Math.abs(icon.width - icon.height)).toBeLessThanOrEqual(1); expect(icon.width).toBeGreaterThanOrEqual(30) }
+  }
+})

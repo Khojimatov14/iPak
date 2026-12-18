@@ -260,6 +260,38 @@ async fn search_kind(kind: ManagerKind, query: &str) -> Result<Vec<Package>, Str
             "redis",
             "go",
             "rust",
+            "tree",
+            "wget",
+            "htop",
+            "tmux",
+            "neovim",
+            "ffmpeg",
+            "sqlite3",
+            "cmake",
+            "ninja",
+            "pkgconfig",
+            "openssl3",
+            "zip",
+            "unzip",
+            "rsync",
+            "fzf",
+            "fd",
+            "bat",
+            "eza",
+            "starship",
+            "yq",
+            "ImageMagick7",
+            "pandoc",
+            "gh",
+            "zsh",
+            "fish",
+            "autoconf",
+            "automake",
+            "libtool",
+            "xz",
+            "zstd",
+            "gnupg2",
+            "ncdu",
         ],
         ManagerKind::Brew => vec![
             "git",
@@ -272,6 +304,38 @@ async fn search_kind(kind: ManagerKind, query: &str) -> Result<Vec<Package>, Str
             "redis",
             "go",
             "rust",
+            "tree",
+            "wget",
+            "htop",
+            "tmux",
+            "neovim",
+            "ffmpeg",
+            "sqlite",
+            "cmake",
+            "ninja",
+            "pkgconf",
+            "openssl@3",
+            "zip",
+            "unzip",
+            "rsync",
+            "fzf",
+            "fd",
+            "bat",
+            "eza",
+            "starship",
+            "yq",
+            "imagemagick",
+            "pandoc",
+            "gh",
+            "zsh",
+            "fish",
+            "autoconf",
+            "automake",
+            "libtool",
+            "xz",
+            "zstd",
+            "gnupg",
+            "ncdu",
         ],
         ManagerKind::Apt => vec![
             "git",
@@ -284,9 +348,103 @@ async fn search_kind(kind: ManagerKind, query: &str) -> Result<Vec<Package>, Str
             "redis-server",
             "golang",
             "rustc",
+            "tree",
+            "wget",
+            "htop",
+            "tmux",
+            "neovim",
+            "ffmpeg",
+            "sqlite3",
+            "cmake",
+            "ninja-build",
+            "pkg-config",
+            "openssl",
+            "zip",
+            "unzip",
+            "rsync",
+            "fzf",
+            "fd-find",
+            "bat",
+            "eza",
+            "yq",
+            "imagemagick",
+            "pandoc",
+            "gh",
+            "zsh",
+            "fish",
+            "autoconf",
+            "automake",
+            "libtool",
+            "xz-utils",
+            "zstd",
+            "gnupg",
+            "ncdu",
+            "build-essential",
         ],
         ManagerKind::Winget => vec![],
     };
+    if matches!(kind, ManagerKind::Winget) && query.is_empty() {
+        let ids = [
+            "Git.Git",
+            "OpenJS.NodeJS.LTS",
+            "Python.Python.3.14",
+            "Microsoft.VisualStudioCode",
+            "Docker.DockerDesktop",
+            "Rustlang.Rustup",
+            "GoLang.Go",
+            "7zip.7zip",
+            "VideoLAN.VLC",
+            "Mozilla.Firefox",
+            "Google.Chrome",
+            "Microsoft.PowerToys",
+            "Microsoft.WindowsTerminal",
+            "Neovim.Neovim",
+            "jqlang.jq",
+            "BurntSushi.ripgrep.MSVC",
+            "sharkdp.fd",
+            "sharkdp.bat",
+            "junegunn.fzf",
+            "Starship.Starship",
+            "Gyan.FFmpeg",
+            "Kitware.CMake",
+            "Ninja-build.Ninja",
+            "GitHub.cli",
+        ];
+        let mut packages = vec![];
+        let mut successful = 0;
+        for chunk in ids.chunks(4) {
+            let mut jobs = vec![];
+            for id in chunk {
+                let path = path.clone();
+                let id = id.to_string();
+                jobs.push(tokio::spawn(async move {
+                    let args = strings(&[
+                        "search",
+                        "--id",
+                        &id,
+                        "--exact",
+                        "--source",
+                        "winget",
+                        "--disable-interactivity",
+                    ]);
+                    let text = read(&path, &args).await?;
+                    parse_winget(&text)
+                }));
+            }
+            for job in jobs {
+                if let Ok(Ok(rows)) = job.await {
+                    successful += 1;
+                    packages.extend(rows.into_iter().filter_map(|row| {
+                        package(kind, &row.id, &row.name, Some(&row.version), "Development")
+                    }));
+                }
+            }
+        }
+        if successful == 0 {
+            return Err("Popular packages could not be read from WinGet.".into());
+        }
+        return Ok(packages);
+    }
     let args = match kind {
         ManagerKind::MacPorts => {
             let mut a = strings(&[

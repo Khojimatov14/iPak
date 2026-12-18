@@ -132,3 +132,15 @@ body { font-size: 14px; }
 .environment-package.is-selected { border-color: color-mix(in srgb,var(--accent) 50%,var(--line)); background: var(--accent-bg); }
 @media(max-width:1250px) { .compact-hero .hero-tool-art { flex-basis: 270px; } }
 @media(max-width:1080px) { .compact-hero .hero-tool-art { display: none; } }
+/* Icons retain their intended frame even when the sidebar text is long. */
+.brand .logo-symbol,.workspace-switch .workspace-avatar { flex-shrink: 0; aspect-ratio: 1; }
+.brand > span:nth-child(2) { flex-shrink: 0; }.brand-label { margin-left: auto; }
+.workspace-switch > span:nth-child(2) { min-width: 0; flex: 1; }.workspace-switch > svg { flex-shrink: 0; }
+.environment-selection-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 38px; margin: 0 0 12px; padding: 0 16px; }
+.environment-selection-row .select-all-packages { padding: 0; margin: 0; flex-shrink: 0; }
+.environment-selection-row > small { color: var(--muted); font-size: 12px; }
+.inline-package-selection { display: flex; align-items: center; gap: 13px; font-size: 12px; color: var(--muted); }.inline-package-selection > button:not(.ui-button) { color: var(--muted); }.inline-package-selection .ui-button { font-size: 12px; height: 30px; }
+.catalog-pagination { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 22px 0 10px; font-size: 13px; color: var(--muted); }
+.catalog-pagination > div { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }.catalog-pagination button { min-width: 33px; height: 33px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--surface); }.catalog-pagination button[aria-current=page] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }.catalog-pagination button:disabled { opacity: .35; cursor: default; }.catalog-pagination button:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+.brand .logo-symbol { width: 35px; height: 35px; flex-basis: 35px; }
+.workspace-switch .workspace-avatar { width: 32px; height: 32px; flex-basis: 32px; }
