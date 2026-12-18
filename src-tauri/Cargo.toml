@@ -14,5 +14,6 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 ipak-core = { path = "../crates/ipak-core" }
 tokio = { version = "1", features = ["time"] }
+tauri-plugin-dialog = "2"
 [features]
 custom-protocol = ["tauri/custom-protocol"]

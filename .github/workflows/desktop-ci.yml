@@ -36,6 +36,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - run: cargo fmt --all -- --check
       - run: cargo test -p ipak-core --locked
+      - name: Project environment integration
+        run: cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignored
       - run: cargo clippy -p ipak-core --all-targets --locked -- -D warnings
       - name: Linux desktop dependencies
         if: runner.os == 'Linux'

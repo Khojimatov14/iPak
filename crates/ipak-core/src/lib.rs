@@ -9,7 +9,9 @@ use tokio::{process::Command, time::timeout};
 pub mod admin_session;
 pub mod authorization;
 pub mod catalog;
+pub mod manager_updates;
 pub mod operations;
+pub mod projects;
 pub mod store;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -1,5 +1,5 @@
 import type { InstalledPackage, NativePackage, OperationAction, PackageItem, PackageUpdate } from './types'
-export const managerName = (id: string) => ({ homebrew: 'Homebrew', macports: 'MacPorts', apt: 'APT', winget: 'WinGet' }[id] || id)
+export const managerName = (id: string) => ({ venv: 'Python environment', homebrew: 'Homebrew', macports: 'MacPorts', apt: 'APT', winget: 'WinGet' }[id] || id)
 function same(a: string, b: string) { return a.toLowerCase() === b.toLowerCase() }
 function aptBase(id: string) { return id.split(':')[0] }
 function sameApt(a: string, b: string) { return same(aptBase(a), aptBase(b)) && (!a.includes(':') || !b.includes(':') || same(a, b)) }

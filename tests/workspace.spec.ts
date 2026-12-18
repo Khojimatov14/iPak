@@ -45,3 +45,18 @@ test('appearance settings persist and pinned tools stay compact', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect(page.locator('.app-shell')).toHaveClass(/is-compact/)
 })
+
+test('pinned collection survives a different search and app reload', async ({ page }) => {
+  await page.goto('/'); await expect(page.locator('.package-tile')).toHaveCount(12)
+  await page.getByRole('button', { name: 'List view', exact: true }).click()
+  await page.getByRole('button', { name: 'Pin Node.js', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Search packages' }).fill('docker')
+  await expect(page.locator('.package-tile')).toHaveCount(1)
+  await page.getByRole('navigation').getByRole('button', { name: 'Pinned', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Node.js', exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByRole('navigation').getByRole('button', { name: 'Pinned', exact: true }).click()
+  await expect(page.locator('.package-tile')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Unpin Node.js', exact: true }).click()
+  await expect(page.getByText('Keep your favorites close')).toBeVisible()
+})

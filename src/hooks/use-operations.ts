@@ -13,5 +13,5 @@ export function useOperations(onComplete: (operation: Operation) => void) {
   async function start(request: OperationRequest) { await startOperation(request); await poll() }
   async function cancel() { if (operation) { await cancelOperation(operation.id); await poll() } }
   async function revoke() { await revokeAdminSession(); await poll() }
-  return { operation, error, start, cancel, revoke, adminSessionActive, active: isActive(operation) }
+  return { operation, error, poll, start, cancel, revoke, adminSessionActive, active: isActive(operation) }
 }

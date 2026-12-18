@@ -20,6 +20,7 @@ pub enum Action {
     Install,
     Remove,
     Update,
+    ManagerUpdate,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -67,6 +68,45 @@ pub fn plan(request: &Request) -> Result<InstallPlan, String> {
     // Validate independently of any caller-provided executable/arguments.
     crate::validate_package(&request.package)?;
     let p = request.package.as_str();
+    if request.action == Action::ManagerUpdate {
+        let (executable, args, elevation) = match (request.manager.as_str(), p) {
+            ("macports", "macports") => ("port", vec!["-N", "selfupdate"], true),
+            ("homebrew", "homebrew") => ("brew", vec!["update"], false),
+            ("apt", "apt") => (
+                "apt-get",
+                vec![
+                    "-y",
+                    "--no-remove",
+                    "install",
+                    "--only-upgrade",
+                    "--",
+                    "apt",
+                ],
+                true,
+            ),
+            ("winget", "winget") => (
+                "winget.exe",
+                vec![
+                    "upgrade",
+                    "--id",
+                    "Microsoft.AppInstaller",
+                    "--exact",
+                    "--source",
+                    "winget",
+                    "--disable-interactivity",
+                ],
+                false,
+            ),
+            _ => return Err("Invalid manager update".into()),
+        };
+        return Ok(InstallPlan {
+            manager: request.manager.clone(),
+            executable: executable.into(),
+            args: args.into_iter().map(String::from).collect(),
+            requires_elevation: elevation,
+            executable_enabled: true,
+        });
+    }
     let (executable, args, elevation): (&str, Vec<&str>, bool) =
         match (request.manager.as_str(), request.action) {
             ("homebrew", a) => (
@@ -76,6 +116,7 @@ pub fn plan(request: &Request) -> Result<InstallPlan, String> {
                         Action::Install => "install",
                         Action::Remove => "uninstall",
                         Action::Update => "upgrade",
+                        Action::ManagerUpdate => unreachable!(),
                     },
                     "--formula",
                     "--",
@@ -91,6 +132,7 @@ pub fn plan(request: &Request) -> Result<InstallPlan, String> {
                         Action::Install => "install",
                         Action::Remove => "uninstall",
                         Action::Update => "upgrade",
+                        Action::ManagerUpdate => unreachable!(),
                     },
                     p,
                 ],
@@ -114,6 +156,7 @@ pub fn plan(request: &Request) -> Result<InstallPlan, String> {
                         Action::Install => "install",
                         Action::Remove => "uninstall",
                         Action::Update => "upgrade",
+                        Action::ManagerUpdate => unreachable!(),
                     },
                     "--id",
                     p,
@@ -262,11 +305,30 @@ impl Engine {
             );
         }
     }
-    fn launch(
+    pub(crate) fn launch(
         &self,
         request: Request,
         executable: PathBuf,
         args: Vec<String>,
+    ) -> Result<u64, String> {
+        self.launch_inner(request, executable, args, None)
+    }
+    pub(crate) fn launch_project(
+        &self,
+        request: Request,
+        executable: PathBuf,
+        args: Vec<String>,
+        cwd: PathBuf,
+        venv: bool,
+    ) -> Result<u64, String> {
+        self.launch_inner(request, executable, args, Some((cwd, venv)))
+    }
+    fn launch_inner(
+        &self,
+        request: Request,
+        executable: PathBuf,
+        args: Vec<String>,
+        project: Option<(PathBuf, bool)>,
     ) -> Result<u64, String> {
         let mut state = self.0.lock().unwrap();
         if state.cancel.is_some() {
@@ -288,7 +350,7 @@ impl Engine {
         drop(state);
         let engine = self.clone();
         tokio::spawn(async move {
-            engine.run(executable, args, rx).await;
+            engine.run(executable, args, rx, project).await;
         });
         Ok(id)
     }
@@ -341,7 +403,13 @@ impl Engine {
         }
         state.cancel = None;
     }
-    async fn run(&self, executable: PathBuf, args: Vec<String>, cancel: watch::Receiver<bool>) {
+    async fn run(
+        &self,
+        executable: PathBuf,
+        args: Vec<String>,
+        cancel: watch::Receiver<bool>,
+        project: Option<(PathBuf, bool)>,
+    ) {
         let request = self.snapshot().unwrap().request;
         if plan(&request).is_ok_and(|p| p.requires_elevation) {
             self.run_elevated(request, cancel).await;
@@ -360,6 +428,14 @@ impl Engine {
             .env("HOMEBREW_NO_AUTO_UPDATE", "1")
             .env("HOMEBREW_NO_INSTALL_CLEANUP", "1")
             .env("DEBIAN_FRONTEND", "noninteractive");
+        if let Some((cwd, venv)) = project {
+            cmd.current_dir(cwd)
+                .env_remove("PYTHONPATH")
+                .env_remove("PYTHONHOME");
+            if venv {
+                cmd.env("PIP_REQUIRE_VIRTUALENV", "true");
+            }
+        }
         #[cfg(unix)]
         cmd.process_group(0);
         let mut child = match cmd.spawn() {
@@ -820,5 +896,57 @@ mod summary_tests {
             .unwrap()
             .message
             .contains("internal-command-details"));
+    }
+}
+
+#[cfg(test)]
+mod manager_update_tests {
+    use super::*;
+    #[test]
+    fn manager_updates_are_fixed_and_never_upgrade_all_packages() {
+        for (manager, expected, elevated) in [
+            ("macports", vec!["-N", "selfupdate"], true),
+            ("homebrew", vec!["update"], false),
+            (
+                "apt",
+                vec![
+                    "-y",
+                    "--no-remove",
+                    "install",
+                    "--only-upgrade",
+                    "--",
+                    "apt",
+                ],
+                true,
+            ),
+            (
+                "winget",
+                vec![
+                    "upgrade",
+                    "--id",
+                    "Microsoft.AppInstaller",
+                    "--exact",
+                    "--source",
+                    "winget",
+                    "--disable-interactivity",
+                ],
+                false,
+            ),
+        ] {
+            let p = plan(&Request {
+                manager: manager.into(),
+                package: manager.into(),
+                action: Action::ManagerUpdate,
+            })
+            .unwrap();
+            assert_eq!(p.args, expected);
+            assert_eq!(p.requires_elevation, elevated);
+            assert!(plan(&Request {
+                manager: manager.into(),
+                package: "all".into(),
+                action: Action::ManagerUpdate
+            })
+            .is_err());
+        }
     }
 }

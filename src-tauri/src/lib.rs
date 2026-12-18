@@ -73,6 +73,55 @@ async fn revoke_admin_session(
 ) -> Result<(), String> {
     engine.revoke_admin_session().await
 }
+
+#[tauri::command]
+async fn select_project(
+    app: tauri::AppHandle,
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+) -> Result<Option<ipak_core::projects::Project>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Choose a Python project")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    path.map(|p| {
+        p.into_path()
+            .map_err(|e| e.to_string())
+            .and_then(|p| projects.select(p))
+    })
+    .transpose()
+}
+#[tauri::command]
+fn get_project(
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+    id: String,
+) -> Result<ipak_core::projects::Project, String> {
+    projects.describe(&id)
+}
+#[tauri::command]
+async fn get_environment_packages(
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+    id: String,
+) -> Result<ipak_core::projects::Inventory, String> {
+    projects.inventory(&id).await
+}
+#[tauri::command]
+async fn start_environment_change(
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+    change: ipak_core::projects::Change,
+) -> Result<u64, String> {
+    projects.start(&engine, change)
+}
+#[tauri::command]
+async fn get_manager_updates() -> Result<Vec<ipak_core::manager_updates::ManagerUpdate>, String> {
+    Ok(ipak_core::manager_updates::check().await)
+}
+
 fn close_session(app: &tauri::AppHandle) {
     let engine = app.state::<ipak_core::operations::Engine>().inner().clone();
     engine.shutdown();
@@ -90,9 +139,16 @@ fn close_session(app: &tauri::AppHandle) {
 }
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(ipak_core::projects::Projects::default())
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
+            select_project,
+            get_project,
+            get_environment_packages,
+            start_environment_change,
+            get_manager_updates,
             get_dashboard,
             get_preferences,
             save_preferences,

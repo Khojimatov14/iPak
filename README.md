@@ -67,3 +67,21 @@ platform signing/notarization and a dedicated desktop release pipeline.
 
 See [operations](docs/OPERATIONS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md),
 and [validation](docs/VALIDATION.md).
+
+### Pinned tools, project environments and manager updates
+
+The star on every package, including list rows, saves it to **Pinned**. The collection is independent of the current search and survives application restarts. Pin means a saved favorite; it does not freeze a package version. Inventory and available updates still determine its Install, Remove or Update action.
+
+**Python environments** opens the operating system folder picker. iPak grants its Rust project service access to that selected canonical folder for the current application session. It detects `.venv` or `venv` using `pyvenv.cfg`; otherwise **Create .venv** uses an installed Python 3. Project selections remain available while navigating between screens, and must be selected again after restarting the app. Environment directories outside the project, including symlinked environments, are rejected.
+
+Packages are listed and updated with that environment's Python and pip, without shell activation. Install accepts distribution names, not shell commands, URLs or pip flags. Python isolated mode and pip's virtual-environment requirement keep mutations scoped to the environment. `requirements*.txt` at the project root and `.txt` files under `requirements/` are discovered; **Install requirements** installs the chosen file. Standard pip requirements syntax, including nested includes and configured sources in the file, is processed by pip. Review the requirements of projects you choose. Existing environments need a working Python and pip; interrupted creation can leave a partial environment that must be repaired before retrying. iPak never deletes project environments or project files.
+
+All environment mutations use the same single-operation queue, bottom progress card and process-tree cancellation as system packages. Cancelling stops future work; it does not roll back packages already changed. Python is needed only for Python environment features, not to build or launch iPak.
+
+**Managers** checks stable official GitHub releases for MacPorts and Homebrew, and the native package catalog's update candidates for APT and WinGet (`Microsoft.AppInstaller`). **Update manager** appears only when a newer candidate is reported. MacPorts runs `selfupdate` (also refreshes its ports tree), Homebrew runs `update`, APT upgrades only `apt` and its required dependencies, and WinGet upgrades only App Installer. It never means upgrading all managed packages. APT/WinGet depend on their currently configured sources; this check does not silently refresh system repositories. Check failures are displayed rather than presented as “up to date”.
+
+Project validation, fixed manager update arguments and frontend flows run in CI. A separate integration test creates a disposable real `.venv`, reads its pip inventory and installs an empty requirements fixture without downloading dependencies:
+
+```sh
+cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignored
+```
