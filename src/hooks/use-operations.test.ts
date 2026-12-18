@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest'
 import { useOperations } from './use-operations'
 import type { Operation } from '../lib/types'
 const mocks = vi.hoisted(() => ({ get: vi.fn(), start: vi.fn(), cancel: vi.fn() }))
-vi.mock('../lib/bridge', () => ({ isDesktop: true, getOperation: mocks.get, startOperation: mocks.start, cancelOperation: mocks.cancel }))
+vi.mock('../lib/bridge', () => ({ isDesktop: true, getAdminSession: async () => false, revokeAdminSession: async () => {}, getOperation: mocks.get, startOperation: mocks.start, cancelOperation: mocks.cancel }))
 it('reports each terminal result once, including failed and cancelled jobs', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); vi.useFakeTimers()
   const op: Operation = { id: 1, request: { action: 'install', package: 'jq', manager: 'homebrew' }, status: 'running', logs: [], droppedLogs: 0, exitCode: null, message: '' }

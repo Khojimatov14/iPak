@@ -6,6 +6,7 @@ use std::{
 };
 use tokio::{process::Command, time::timeout};
 
+pub mod admin_session;
 pub mod authorization;
 pub mod operations;
 pub mod store;

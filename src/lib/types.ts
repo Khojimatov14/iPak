@@ -11,5 +11,3 @@ export type OperationAction = 'install' | 'remove' | 'update'
 export interface OperationRequest { manager: string; package: string; action: OperationAction }
 export interface OperationLog { sequence: number; stream: string; text: string }
 export interface Operation { id: number; request: OperationRequest; status: 'running' | 'cancelling' | 'succeeded' | 'failed' | 'cancelled'; logs: OperationLog[]; droppedLogs: number; exitCode: number | null; message: string }
-// Ephemeral IPC input only. Never attach credentials to OperationRequest/history.
-export interface AuthorizationInput { password?: string; useSaved: boolean; remember: boolean; consentToStore: boolean }

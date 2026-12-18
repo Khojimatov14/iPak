@@ -68,7 +68,7 @@ test('MacPorts authorization explains storage before any credential entry', asyn
   await page.getByRole('combobox', { name: 'Package manager', exact: true }).selectOption('macports')
   await page.getByRole('button', { name: 'Continue to installation' }).click()
   await expect(page.getByRole('heading', { name: 'Administrator authorization', exact: true })).toBeVisible()
-  await expect(page.getByRole('dialog')).toContainText('Saving is optional and off by default')
+  await expect(page.getByRole('dialog')).toContainText('own system authorization dialog')
   await expect(page.locator('input[type=password]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Confirm install' })).toBeDisabled()
 })

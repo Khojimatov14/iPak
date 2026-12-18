@@ -61,3 +61,14 @@ macOS, plus frontend unit/E2E checks and Rust/native checks across the platform
 matrix. Native root-helper invocation without sudo was also checked locally and
 rejected with exit code 77. Local totals: 17 core tests and 14 frontend tests;
 OS-store integration is isolated in its own CI jobs.
+
+## System-authorization session replacement
+
+The password-entry/storage path above is historical and has been retired. Native
+OS authorization now opens a peer-checked root broker session. Local checks:
+16 core tests (one OS-store cleanup integration skipped), 13 frontend tests,
+strict core Clippy, rustfmt, TypeScript/production build and Tauri compile check.
+Broker tests cover repeated use, cancel, owner EOF, framing limits and interrupted
+frame reads. `osacompile` accepted the native prompt without executing it.
+Actual OS approval and real manager transactions are left for the user's manual
+test; no user's password is entered by automated tests.

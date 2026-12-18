@@ -1,22 +1,22 @@
 # Security boundary
 
-The webview has no arbitrary shell, filesystem or process plugin. Native commands
-accept a manager enum-equivalent identifier, a validated package identifier and
-an action. Rust reconstructs executable arguments; callers cannot submit paths
-or scripts. Only current-platform managers can be started. manager stdin is closed;
-sudo receives authorization through a private pipe without a shell/terminal prompt.
+Native operation requests contain only manager, package and action. The webview
+has no generic shell/process/filesystem plugin. Rust validates identifiers and
+constructs manager arguments. No password is requested by iPak, crosses its IPC,
+or is stored in SQLite, files, logs, or its credential store.
 
-APT/MacPorts use the administrator dialog and a fixed sudo/root-helper path.
-Passwords are passed through stdin, never argv/environment/logs. Saving requires
-explicit consent and uses the OS credential store only after operation success.
-No sudo configuration is edited or agreement silently accepted. The privileged
-branch validates fixed root-owned manager paths and never starts the GUI.
-See [authorization boundaries and tests](docs/AUTHORIZATION.md).
+macOS system authorization / Linux polkit launches an application-session root
+broker. Its socket connection is bound to the GUI's kernel-verified UID/PID and
+only accepts fixed package-manager actions. The GUI remains unprivileged. Window
+close, application exit, owner disconnect and explicit session termination revoke
+that connection and stop the broker. Cancellation runs inside the privileged
+helper, is best effort for detached processes, and cannot roll back package changes.
 
-The engine serializes mutations, bounds retained output and cancels process trees.
-Cancellation is best effort and cannot roll back changes. Detached/elevated
-installers may outlive their manager. See [operation semantics](docs/OPERATIONS.md).
+Root-owned manager paths and bounded protocol frames are validated. Package data
+does not enter shell source. No permanent service, sudoers change or OS cache
+policy change is made. Legacy password storage supports deletion only.
 
-Trusted signing/privilege review, durable recovery/audit logs, verified live metadata,
-and platform signing/notarization remain distribution milestones. Report security
-issues privately through GitHub security reporting when available.
+The authorized GUI can submit supported package operations until the session ends.
+Trusted signing/notarization, privilege review and durable operation recovery are
+still distribution milestones. See [authorization](docs/AUTHORIZATION.md) and
+[operation semantics](docs/OPERATIONS.md). Report security issues privately.

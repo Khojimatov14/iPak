@@ -1,75 +1,85 @@
-# Administrator authorization
+# System authorization and application sessions
 
-APT and MacPorts operations open an in-app administrator section before confirmation.
-The disclosure precedes the password field. It explains where a saved password lives,
-that saving is optional/off by default, that OS configuration controls protection,
-and that an unlocked/compromised account or app can expose credentials. This is an
-iPak dialog, not an OS system-password dialog. Windows WinGet keeps its own UAC flow.
+APT/MacPorts use the operating system's authentication UI. iPak has no password
+field, password IPC argument, password validation, or password save/reuse API.
+The UI explains the session lifetime before the user confirms an operation.
 
-- **Use once:** enter the current user's login password; leave saving unchecked.
-- **Remember:** explicitly agree to OS credential storage. Save is attempted only
-  after a successful operation. Wrong-password, failed and cancelled jobs do not save.
-- **Use saved:** explicitly select the saved credential for this operation. Rust
-  retrieves it; the plaintext is never returned to the webview.
-- **Forget:** delete iPak's administrator entry from the OS store. In-flight jobs
-  already holding a credential are not revoked by deletion.
+macOS calls the system's AppleScript `do shell script … with administrator
+privileges` through `/usr/bin/osascript`, with the prompt:
 
-macOS uses Keychain (`apple-native`). Linux uses a running, unlocked Secret Service
-(e.g. GNOME Keyring/KWallet providing that protocol), with encrypted DBus transport
-(`async-secret-service`, `tokio`, `crypto-rust`). Saved credential encryption at rest
-belongs to the OS store and its unlock/configuration policy; iPak does not invent a
-cipher/key stored beside a password file. A missing or locked service fails visibly;
-there is no plaintext-file, SQLite, localStorage or mock-store production fallback.
+> iPak administrator huquqlarini talab qiladigan o‘zgarishlarni kiritmoqchi.
+> Bunga ruxsat berish uchun parolingizni kiriting.
 
-The credential service is `io.github.khojimatov14.ipak.administrator`, account
-`local-administrator`, scoped by the current OS user's credential store. No API
-returns a saved secret. Credentials are separate from OperationRequest, snapshots,
-activity, copied logs, plans, argv and environment. New password input crosses local
-Tauri IPC once; it is cleared on submit/close/request changes. Rust uses zeroizing
-secret buffers and bounded streaming redaction (including split chunks). JavaScript,
-IPC, allocator/library copies, OS internals and process memory cannot be guaranteed
-free of transient plaintext; encryption does not remove the need for plaintext use.
+The OS owns this dialog and its credential policy. Linux uses `/usr/bin/pkexec`
+with a desktop polkit authentication agent; the system owns the wording there.
+Windows WinGet continues to own its UAC behavior. Windows session caching is not
+implemented by this Unix broker.
 
-## Privileged execution
+After approval, a narrowly scoped root broker remains connected to this exact
+iPak process. Subsequent APT/MacPorts operations reuse that connection, rather
+than reusing a password or extending sudo timestamps. Permission ends when:
 
-Only APT on Linux and MacPorts on macOS accept authorization. Native code constructs
-`/usr/bin/sudo -S -k -p '' -- <current executable> --ipak-privileged-operation
-<manager> <action> <identifier>`. The password goes through a private stdin pipe,
-then the pipe is closed. No shell is involved. The privileged branch starts before
-Tauri, requires effective UID 0, validates the action/identifier again, and chooses
-only `/usr/bin/apt-get` or `/opt/local/bin/port`. Canonical manager paths and all
-ancestors must be root owned without group/world write permission. It clears the
-manager environment and redirects manager stdin to `/dev/null`, including NOPASSWD
-cases where sudo does not consume the submitted password. The entire GUI is never
-started as root by this flow, and sudoers is never edited.
+- Settings → **End administrator session** is used;
+- the iPak window/application closes;
+- the owning GUI process crashes or its connection disappears.
 
-The full sudo process runs under the operation engine: live stderr/stdout, bounded
-logs, single mutation lock and cancel controls remain available. Failed authentication
-finishes with a visible manager error; the user can retry with another password.
-No automatic retry or saved-password overwrite occurs on failure. PAM policies
-requiring TTY, MFA or root/target passwords rather than the current login password
-may reject this password flow; the app does not bypass those policies. Cancellation
-remains best effort, particularly across root processes, and is not rollback.
+Closing the window cancels active work, closes the broker connection and exits.
+Cancellation is handled inside the root broker so it can signal the privileged
+manager's process group. Partial package changes are not rolled back. A broken
+session is not silently retried: the UI reports the failure so package state can
+be inspected before a new authorized attempt. The OS may independently retain its
+own authentication cache; iPak neither stores credentials nor changes global OS
+credential-cache policy.
 
-Public distribution still needs trusted platform signing/notarization and privilege
-review. Replacing a user-writable application or compromising the webview/account
-is outside what password encryption alone can prevent.
+## Process and protocol boundary
 
-## Tests
+The GUI creates a random private `/tmp/ipak-admin-*` directory (0700) and Unix
+socket (0600). The OS-authorized broker connects back. The GUI requires a root
+peer; the broker verifies the connecting GUI's exact UID and PID through kernel
+peer credentials (`getpeereid`/`LOCAL_PEERPID` on macOS, `SO_PEERCRED` on Linux).
+The broker requires effective UID 0 and checks directory ownership/permissions.
+There is one connection and no reconnecting public root service. EOF on that
+connection stops active work and terminates the broker.
 
-Unit/process tests use dummy credentials and fake stores, covering consent, input
-validation, failed login/no-save, successful save, saved reuse/delete, unavailable
-store/no fallback, cancellation before manager spawn, snapshot redaction and every
-split boundary of streamed-secret redaction. UI tests cover disclosure, unchecked
-saving, explicit consent, reuse, deletion, empty-input rejection and clearing input.
+Bounded JSON frames accept only Run(manager, action, package), Cancel and Shutdown.
+There is no arbitrary executable/argument/script field. Cancellation-safe framing
+retains partial control messages across concurrent log reads. The helper validates
+the package/action again, chooses only `/opt/local/bin/port` or `/usr/bin/apt-get`,
+and requires canonical executable paths/ancestors to be root-owned without
+non-root write permissions. Manager stdin is `/dev/null` and the environment is
+rebuilt from fixed values. Native authorization's launch command contains only
+quoted application/socket paths and numeric process identifiers; package input
+never enters AppleScript or shell source. Authentication failures/timeouts leave
+no accepted session.
 
-`cargo test -p ipak-core --locked os_credential_store_round_trip -- --ignored`
-performs an actual OS-store write/read/delete using a unique test service and a
-nonsecret fixture. CI runs it in a temporary macOS Keychain and a Linux Secret
-Service session; it never uses the user's saved administrator entry. Ordinary unit
-tests skip OS-store integration so they cannot modify real credentials. Live sudo
-password/PAM behavior is separate from fake-process tests; no real user password is
-requested or real host package mutation performed by the local automated tests.
+The GUI remains unprivileged. The helper does not install a daemon, edit sudoers,
+change authentication databases, or enable blanket passwordless sudo. Trusted
+signing/notarization and independent privilege review remain required before
+public distribution; a compromised owning GUI could submit allowed package
+operations for the lifetime of its authorized session.
 
-References: [sudo](https://www.man7.org/linux/man-pages/man8/sudo.8.html),
-[keyring backend and encryption features](https://docs.rs/keyring/3.6.3/keyring/).
+## Legacy credentials
+
+The former in-app password flow is retired. Passwords saved by older versions are
+never read or used. **Delete legacy saved password** in Settings only deletes the
+old `io.github.khojimatov14.ipak.administrator` credential entry. Nothing is deleted
+without that explicit action. Production credential APIs can only delete; native
+store test fixtures may write/read a unique dummy entry for cleanup verification.
+
+## Verification
+
+Tests cover peer PID identification, repeated operations on one connection,
+nonzero exits and streamed output, privileged cancellation, owner disconnect,
+bounded/cancellation-safe partial frames, disallowed managers/identifiers, quoting
+of native launch paths, and UI absence of password input. The macOS prompt script
+is compiled with `osacompile` without executing an elevated action.
+
+Automated tests use isolated subprocesses, not a user's administrator password.
+OS approval/denial and real package installation still require an interactive
+acceptance test on the target desktop. Linux also requires a functioning polkit
+agent; headless sudo access alone is not a replacement for that system UI.
+
+Implementation references: [UniGetUI's process-bound cache management](https://github.com/Devolutions/UniGetUI/blob/main/src/UniGetUI.Core.Tools/Tools.cs),
+[Apple command-line scripting](https://developer.apple.com/library/archive/documentation/LanguagesUtilities/Conceptual/MacAutomationScriptingGuide/CallCommandLineUtilities.html).
+UniGetUI's Windows elevator cache inspired the lifecycle; iPak's Unix broker and
+protocol are its own implementation.

@@ -34,9 +34,8 @@ fn get_operation_plan(
 async fn start_operation(
     engine: tauri::State<'_, ipak_core::operations::Engine>,
     request: ipak_core::operations::Request,
-    authorization: Option<ipak_core::authorization::Authorization>,
 ) -> Result<u64, String> {
-    engine.start_authorized(request, authorization)
+    engine.start(request)
 }
 #[tauri::command]
 fn get_operation(
@@ -60,6 +59,31 @@ async fn forget_administrator_password() -> Result<(), String> {
     .await
     .map_err(|_| "Credential store failed".to_string())?
 }
+#[tauri::command]
+fn get_admin_session(engine: tauri::State<'_, ipak_core::operations::Engine>) -> bool {
+    engine.admin_session_active()
+}
+#[tauri::command]
+async fn revoke_admin_session(
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+) -> Result<(), String> {
+    engine.revoke_admin_session().await
+}
+fn close_session(app: &tauri::AppHandle) {
+    let engine = app.state::<ipak_core::operations::Engine>().inner().clone();
+    engine.shutdown();
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        while engine
+            .snapshot()
+            .is_some_and(|op| ["running", "cancelling"].contains(&op.status.as_str()))
+        {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        let _ = engine.revoke_admin_session().await;
+        app.exit(0);
+    });
+}
 pub fn run() {
     tauri::Builder::default()
         .manage(ipak_core::operations::Engine::default())
@@ -72,29 +96,31 @@ pub fn run() {
             start_operation,
             get_operation,
             cancel_operation,
-            forget_administrator_password
+            forget_administrator_password,
+            get_admin_session,
+            revoke_admin_session
         ])
         .build(tauri::generate_context!())
         .expect("iPak desktop runtime failed")
         .run(|app, event| {
-            if let tauri::RunEvent::ExitRequested { api, .. } = event {
-                let engine = app.state::<ipak_core::operations::Engine>().inner().clone();
-                if engine
+            let engine = app.state::<ipak_core::operations::Engine>();
+            let active = engine.admin_session_active()
+                || engine
                     .snapshot()
-                    .is_some_and(|op| ["running", "cancelling"].contains(&op.status.as_str()))
-                {
+                    .is_some_and(|op| ["running", "cancelling"].contains(&op.status.as_str()));
+            match event {
+                tauri::RunEvent::ExitRequested { api, .. } if active => {
                     api.prevent_exit();
-                    engine.shutdown();
-                    let app = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        while engine.snapshot().is_some_and(|op| {
-                            ["running", "cancelling"].contains(&op.status.as_str())
-                        }) {
-                            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                        }
-                        app.exit(0);
-                    });
+                    close_session(app);
                 }
+                tauri::RunEvent::WindowEvent {
+                    event: tauri::WindowEvent::CloseRequested { api, .. },
+                    ..
+                } if active => {
+                    api.prevent_close();
+                    close_session(app);
+                }
+                _ => (),
             }
         });
 }

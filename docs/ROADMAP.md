@@ -3,7 +3,7 @@
 1. **Desktop foundation (this change):** archive CLI, rebuild the shell, establish
    the design system, read local inventory and persist appearance preferences.
 2. **Operation engine (implemented):** confirmed install/remove/update, real process
-   output/state, cancellation and inventory refresh. Administrator dialog and optional OS credential storage are implemented.
+   output/state, cancellation and inventory refresh. Native OS authorization and process-bound administrator sessions are implemented.
    Next: trusted distribution signing/privilege review, durable logs/recovery and
    broader real manager integration coverage.
 3. **Catalog and adapters:** verified identifiers/versions, WinGet structured inventory,

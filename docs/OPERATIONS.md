@@ -34,12 +34,11 @@ MacPorts transactions may require repair using that manager's own tools.
 
 ## Privileges and interaction
 
-Homebrew runs as the current user. MacPorts/APT show the administrator dialog.
-Use a login password once or explicitly consent to saving it in the OS credential
-store. Saved credentials can be reused or forgotten; failed/cancelled operations
-never save a newly entered password. The fixed sudo helper closes manager stdin,
-validates root-owned manager paths and never starts the GUI as root.
-See [authorization details, limits and tests](AUTHORIZATION.md).
+Homebrew runs as the current user. MacPorts/APT request native OS authorization
+and reuse a process-bound privileged helper until iPak closes or the administrator
+session is ended in Settings. iPak never receives or stores a password. Cancellation
+is performed inside that privileged helper. See [authorization](AUTHORIZATION.md)
+for the peer-checked connection, supported manager locations and lifecycle.
 
 WinGet owns installer/UAC behavior. Package/source agreements are not silently
 accepted. If an agreement or interactive installer blocks a noninteractive request,
