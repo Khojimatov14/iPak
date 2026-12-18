@@ -34,7 +34,11 @@ pub async fn check() -> Vec<ManagerUpdate> {
         .user_agent("iPak/0.1")
         .build();
     let mut result = vec![];
-    for m in dashboard.managers.into_iter().filter(|m| m.available) {
+    for m in dashboard
+        .managers
+        .into_iter()
+        .filter(|m| m.available && m.id != "pip")
+    {
         let mut row = ManagerUpdate {
             manager: m.id.clone(),
             current_version: m.version.clone(),

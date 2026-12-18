@@ -119,6 +119,28 @@ pub fn start(engine: &Engine, request: Request) -> Result<u64, String> {
     let args = arguments(request.action, &request.package)?;
     engine.launch(request, python, args)
 }
+
+pub async fn manager() -> crate::Manager {
+    match inspect(false).await {
+        Ok(pip) => crate::Manager {
+            id: "pip".into(),
+            name: "pip".into(),
+            available: true,
+            version: Some(format!("pip {} · {}", pip.version, pip.python_version)),
+            package_count: pip.packages.len(),
+            error: None,
+        },
+        Err(error) => crate::Manager {
+            id: "pip".into(),
+            name: "pip".into(),
+            available: false,
+            version: None,
+            package_count: 0,
+            error: Some(error),
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

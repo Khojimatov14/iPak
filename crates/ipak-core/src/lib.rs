@@ -286,6 +286,7 @@ pub async fn dashboard() -> Dashboard {
     for kind in kinds(std::env::consts::OS) {
         tasks.push(tokio::spawn(scan(kind)));
     }
+    let pip = tokio::spawn(pip::manager());
     let mut managers = Vec::new();
     let mut packages = Vec::new();
     for task in tasks {
@@ -293,6 +294,9 @@ pub async fn dashboard() -> Dashboard {
             managers.push(m);
             packages.extend(p);
         }
+    }
+    if let Ok(manager) = pip.await {
+        managers.push(manager);
     }
     packages.sort_by_key(|a| a.name.to_lowercase());
     Dashboard {
