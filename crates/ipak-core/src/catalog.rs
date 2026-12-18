@@ -99,7 +99,14 @@ impl Catalog {
         }
         let mut report = SearchReport::default();
         for (kind, task) in tasks {
-            match task.await {Ok(Ok(items))=>{if items.len()>60{report.truncated=true;}report.packages.extend(items.into_iter().take(60));},_=>report.issues.push(Issue {manager:kind.id().into(),message:format!("{} catalog could not be searched. Try again after checking the manager connection.",kind.name())})}
+            match task.await {
+                Ok(Ok(mut items)) => {
+                    items.sort_by_key(|p| (p.package.to_lowercase() != query.to_lowercase(), p.package.len(), p.package.to_lowercase()));
+                    if items.len() > 60 { report.truncated = true; }
+                    report.packages.extend(items.into_iter().take(60));
+                }
+                _ => report.issues.push(Issue { manager: kind.id().into(), message: format!("{} catalog could not be searched. Try again after checking the manager connection.", kind.name()) }),
+            }
         }
         report.packages.sort_by_key(|p| {
             (
@@ -131,14 +138,7 @@ impl Catalog {
         let mut report = UpdateReport::default();
         for (kind, task) in tasks {
             match task.await {
-                Ok(Ok(mut items)) => {
-                    items.sort_by_key(|p| {
-                        (
-                            p.package.to_lowercase() != query.to_lowercase(),
-                            p.package.len(),
-                            p.package.to_lowercase(),
-                        )
-                    });
+                Ok(Ok(items)) => {
                     report.checked_managers.push(kind.id().into());
                     report.packages.extend(items);
                 }
