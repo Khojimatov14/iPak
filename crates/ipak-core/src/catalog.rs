@@ -131,7 +131,14 @@ impl Catalog {
         let mut report = UpdateReport::default();
         for (kind, task) in tasks {
             match task.await {
-                Ok(Ok(items)) => {
+                Ok(Ok(mut items)) => {
+                    items.sort_by_key(|p| {
+                        (
+                            p.package.to_lowercase() != query.to_lowercase(),
+                            p.package.len(),
+                            p.package.to_lowercase(),
+                        )
+                    });
                     report.checked_managers.push(kind.id().into());
                     report.packages.extend(items);
                 }
