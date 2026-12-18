@@ -47,6 +47,8 @@
       "nsis": {
         "installMode": "currentUser"
       }
-    }
+    },
+    "publisher": "Khojimatov14",
+    "homepage": "https://github.com/Khojimatov14/iPak"
   }
 }

@@ -14,18 +14,12 @@ body:
       placeholder: 0.1.0-beta.1
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: platform
     attributes:
       label: Platform
-      options:
-        - macOS (Intel)
-        - macOS (Apple Silicon)
-        - Windows (x64)
-        - Windows (ARM64)
-        - Linux (x64)
-        - Linux (ARM64)
-        - Other
+      placeholder: macOS (Intel) / macOS (Apple Silicon) / Windows (x64) / Linux (x64)
+      description: The app fills this automatically; adjust it if needed.
     validations:
       required: true
   - type: input
