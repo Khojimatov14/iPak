@@ -13,7 +13,10 @@ use tokio::{
 };
 
 #[derive(Default)]
-pub struct Projects(Mutex<HashMap<String, PathBuf>>);
+pub struct Projects(
+    Mutex<HashMap<String, PathBuf>>,
+    std::sync::atomic::AtomicU64,
+);
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
@@ -44,6 +47,8 @@ pub struct Change {
     pub action: String,
     pub package: Option<String>,
     pub requirements: Option<String>,
+    #[serde(default)]
+    pub packages: Vec<String>,
 }
 fn environment(root: &Path) -> Result<Option<PathBuf>, String> {
     for name in [".venv", "venv"] {
@@ -76,10 +81,8 @@ fn python_in(dir: &Path) -> PathBuf {
         dir.join("bin/python")
     }
 }
-fn system_python() -> Option<PathBuf> {
-    ["python3", "python.exe", "python"]
-        .iter()
-        .find_map(|name| crate::resolve(name))
+pub(crate) fn system_python() -> Option<PathBuf> {
+    crate::pip::global_python()
 }
 fn requirements(root: &Path) -> Vec<String> {
     let mut found = Vec::new();
@@ -123,10 +126,31 @@ impl Projects {
             .iter()
             .find(|(_, p)| **p == root)
             .map(|(id, _)| id.clone())
-            .unwrap_or_else(|| format!("project-{}", paths.len() + 1));
+            .unwrap_or_else(|| {
+                format!(
+                    "project-{}",
+                    self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+                )
+            });
         paths.insert(id.clone(), root.clone());
         drop(paths);
         self.describe(&id)
+    }
+    pub fn disconnect(&self, id: &str, engine: &Engine) -> Result<(), String> {
+        if engine
+            .snapshot()
+            .is_some_and(|op| ["running", "cancelling"].contains(&op.status.as_str()))
+        {
+            return Err(
+                "Finish or cancel the current operation before disconnecting a project.".into(),
+            );
+        }
+        self.0
+            .lock()
+            .unwrap()
+            .remove(id)
+            .ok_or("Project is no longer connected.")?;
+        Ok(())
     }
     fn root(&self, id: &str) -> Result<PathBuf, String> {
         self.0
@@ -214,6 +238,33 @@ impl Projects {
                     true,
                 )
             }
+            "removeMany" => {
+                let names = removal_names(change.packages)?;
+                let label = format!("{} packages", names.len());
+                let mut args: Vec<String> = [
+                    "-I",
+                    "-m",
+                    "pip",
+                    "--isolated",
+                    "--disable-pip-version-check",
+                    "--no-input",
+                    "uninstall",
+                    "--require-virtualenv",
+                    "-y",
+                    "--",
+                ]
+                .into_iter()
+                .map(String::from)
+                .collect();
+                args.extend(names);
+                (
+                    python_in(&dir.ok_or("Create a virtual environment first.")?),
+                    args,
+                    label,
+                    Action::Remove,
+                    true,
+                )
+            }
             "install" | "remove" | "update" => {
                 let name = change.package.ok_or("Enter a Python package name.")?;
                 validate_name(&name)?;
@@ -275,7 +326,7 @@ impl Projects {
         )
     }
 }
-fn validate_name(name: &str) -> Result<(), String> {
+pub(crate) fn validate_name(name: &str) -> Result<(), String> {
     if name.is_empty()
         || name.len() > 128
         || !name.as_bytes()[0].is_ascii_alphanumeric()
@@ -287,7 +338,7 @@ fn validate_name(name: &str) -> Result<(), String> {
     }
     Ok(())
 }
-async fn read_packages(python: &Path, outdated: bool) -> Result<Vec<Package>, String> {
+pub(crate) async fn read_packages(python: &Path, outdated: bool) -> Result<Vec<Package>, String> {
     let mut cmd = Command::new(python);
     cmd.args([
         "-I",
@@ -399,6 +450,7 @@ mod integration_tests {
             action: "create".into(),
             package: None,
             requirements: None,
+            packages: vec![],
         };
         projects.start(&engine, create()).unwrap();
         assert!(projects.start(&engine, create()).is_err());
@@ -425,15 +477,65 @@ mod integration_tests {
             .start(
                 &engine,
                 Change {
-                    project: selected.id,
+                    project: selected.id.clone(),
                     action: "requirements".into(),
                     package: None,
                     requirements: Some("requirements.txt".into()),
+                    packages: vec![],
                 },
             )
             .unwrap();
         let op = finish(&engine).await;
         assert_eq!(op.status, "succeeded", "{:?}", op.logs);
+
+        // Disposable dist-info fixtures exercise a real pip batch uninstall offline.
+        #[cfg(windows)]
+        let site = root.path().join(".venv/Lib/site-packages");
+        #[cfg(not(windows))]
+        let site = std::fs::read_dir(root.path().join(".venv/lib"))
+            .unwrap()
+            .flatten()
+            .map(|e| e.path().join("site-packages"))
+            .find(|p| p.is_dir())
+            .unwrap();
+        let names = ["ipak-fixture-alpha", "ipak-fixture-beta"];
+        for name in names {
+            let info = format!("{}-1.0.dist-info", name.replace('-', "_"));
+            let dir = site.join(&info);
+            std::fs::create_dir(&dir).unwrap();
+            std::fs::write(
+                dir.join("METADATA"),
+                format!("Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n"),
+            )
+            .unwrap();
+            std::fs::write(dir.join("INSTALLER"), "pip\n").unwrap();
+            std::fs::write(
+                dir.join("RECORD"),
+                format!("{info}/METADATA,,\n{info}/INSTALLER,,\n{info}/RECORD,,\n"),
+            )
+            .unwrap();
+        }
+        let list = read_packages(&python, false).await.unwrap();
+        assert!(names.iter().all(|n| list.iter().any(|p| p.name == *n)));
+        projects
+            .start(
+                &engine,
+                Change {
+                    project: selected.id.clone(),
+                    action: "removeMany".into(),
+                    package: None,
+                    requirements: None,
+                    packages: names.into_iter().map(String::from).collect(),
+                },
+            )
+            .unwrap();
+        let op = finish(&engine).await;
+        assert_eq!(op.status, "succeeded", "{:?}", op.logs);
+        let list = read_packages(&python, false).await.unwrap();
+        assert!(!list.iter().any(|p| names.contains(&p.name.as_str())));
+        projects.disconnect(&selected.id, &engine).unwrap();
+        assert!(root.path().join(".venv/pyvenv.cfg").is_file());
+        assert!(root.path().join("requirements.txt").is_file());
     }
     #[test]
     fn unselected_project_and_unknown_actions_never_launch() {
@@ -446,7 +548,8 @@ mod integration_tests {
                     project: "/tmp".into(),
                     action: "create".into(),
                     package: None,
-                    requirements: None
+                    requirements: None,
+                    packages: vec![],
                 }
             )
             .is_err());
@@ -459,10 +562,61 @@ mod integration_tests {
                     project: selected.id,
                     action: "shell".into(),
                     package: Some("whoami".into()),
-                    requirements: None
+                    requirements: None,
+                    packages: vec![],
                 }
             )
             .is_err());
         assert!(e.snapshot().is_none());
+    }
+}
+
+fn removal_names(names: Vec<String>) -> Result<Vec<String>, String> {
+    if names.is_empty() || names.len() > 100 {
+        return Err("Select between 1 and 100 packages.".into());
+    }
+    let mut unique = std::collections::BTreeMap::new();
+    for name in names {
+        validate_name(&name)?;
+        unique.insert(name.to_ascii_lowercase().replace('_', "-"), name);
+    }
+    Ok(unique.into_values().collect())
+}
+#[cfg(test)]
+mod disconnect_and_batch_tests {
+    use super::*;
+    #[test]
+    fn disconnect_preserves_every_file_and_revokes_access() {
+        let root = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join(".venv")).unwrap();
+        std::fs::write(root.path().join(".venv/pyvenv.cfg"), "home = fixture").unwrap();
+        std::fs::write(root.path().join("requirements.txt"), "requests").unwrap();
+        std::fs::write(root.path().join("main.py"), "user-owned").unwrap();
+        let service = Projects::default();
+        let engine = Engine::default();
+        let p = service.select(root.path().into()).unwrap();
+        service.disconnect(&p.id, &engine).unwrap();
+        assert!(service.describe(&p.id).is_err());
+        assert_eq!(
+            std::fs::read_to_string(root.path().join("main.py")).unwrap(),
+            "user-owned"
+        );
+        assert!(root.path().join(".venv/pyvenv.cfg").is_file());
+        assert!(root.path().join("requirements.txt").is_file());
+        let next = service.select(other.path().into()).unwrap();
+        assert_ne!(p.id, next.id);
+    }
+    #[test]
+    fn batch_is_bounded_validated_and_deduplicated_before_launch() {
+        assert!(removal_names(vec![]).is_err());
+        assert!(removal_names(vec!["x".into(); 101]).is_err());
+        assert!(removal_names(vec!["requests".into(), "--all".into()]).is_err());
+        assert_eq!(
+            removal_names(vec!["requests".into(), "Requests".into()])
+                .unwrap()
+                .len(),
+            1
+        );
     }
 }

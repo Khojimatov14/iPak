@@ -11,6 +11,7 @@ pub mod authorization;
 pub mod catalog;
 pub mod manager_updates;
 pub mod operations;
+pub mod pip;
 pub mod projects;
 pub mod store;
 

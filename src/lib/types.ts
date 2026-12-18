@@ -1,4 +1,4 @@
-export type Page = 'discover' | 'installed' | 'updates' | 'managers' | 'activity' | 'pinned' | 'python'
+export type Page = 'discover' | 'installed' | 'updates' | 'managers' | 'activity' | 'pip' | 'python'
 export type Category = 'All packages' | 'Essentials' | 'Development' | 'Databases' | 'Utilities'
 export interface CatalogPackage { id: string; name: string; description: string; category: Exclude<Category, 'All packages'>; icon: string; color: string; license: string; command: string; tags: string[]; winget?: string; featured?: boolean }
 export interface Manager { id: string; name: string; available: boolean; version: string | null; packageCount: number; error: string | null }

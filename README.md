@@ -70,7 +70,9 @@ and [validation](docs/VALIDATION.md).
 
 ### Pinned tools, project environments and manager updates
 
-The star on every package, including list rows, saves it to **Pinned**. The collection is independent of the current search and survives application restarts. Pin means a saved favorite; it does not freeze a package version. Inventory and available updates still determine its Install, Remove or Update action.
+The star on every package, including list rows, saves it to the **Pinned** filter in Discover. The collection is independent of the current search and survives application restarts. Pin means a saved favorite; it does not freeze a package version. Inventory and available updates still determine its Install, Remove or Update action.
+
+Use the **×** beside a project tab to disconnect it. This removes only its in-memory iPak registration, revokes future project access, and leaves every project file and environment untouched. Running operations must finish or be cancelled before disconnecting. Environment package checkboxes reveal **Remove selected**; up to 100 selected names are validated and uninstalled in one cancellable pip job. Individual Remove buttons remain available.
 
 **Python environments** opens the operating system folder picker. iPak grants its Rust project service access to that selected canonical folder for the current application session. It detects `.venv` or `venv` using `pyvenv.cfg`; otherwise **Create .venv** uses an installed Python 3. Project selections remain available while navigating between screens, and must be selected again after restarting the app. Environment directories outside the project, including symlinked environments, are rejected.
 
@@ -85,3 +87,5 @@ Project validation, fixed manager update arguments and frontend flows run in CI.
 ```sh
 cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignored
 ```
+
+**Global pip** has its own Managers card and package workspace. It uses a detected base Python, ignoring virtual-environment interpreters in PATH. Global install/update/remove and pip self-updates share the application operation queue. Python isolated mode and `--no-user` prevent writes from silently falling back to a different scope; OS-managed Python protection is respected, without sudo or `--break-system-packages`. The global workspace displays its interpreter path and version. Project dependencies remain in Environments. Global pip packages are shown in this dedicated workspace rather than mixed into the operating-system manager inventory.

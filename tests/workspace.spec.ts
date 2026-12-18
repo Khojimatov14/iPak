@@ -46,17 +46,29 @@ test('appearance settings persist and pinned tools stay compact', async ({ page 
   await expect(page.locator('.app-shell')).toHaveClass(/is-compact/)
 })
 
-test('pinned collection survives a different search and app reload', async ({ page }) => {
+test('pinned filter persists favorites without a separate navigation page', async ({ page }) => {
   await page.goto('/'); await expect(page.locator('.package-tile')).toHaveCount(12)
   await page.getByRole('button', { name: 'List view', exact: true }).click()
   await page.getByRole('button', { name: 'Pin Node.js', exact: true }).click()
   await page.getByRole('textbox', { name: 'Search packages' }).fill('docker')
   await expect(page.locator('.package-tile')).toHaveCount(1)
-  await page.getByRole('navigation').getByRole('button', { name: 'Pinned', exact: true }).click()
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click()
+  await page.getByRole('button', { name: 'Pinned packages', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Node.js', exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation').getByRole('button', { name: 'Pinned', exact: true })).toHaveCount(0)
   await page.reload()
-  await page.getByRole('navigation').getByRole('button', { name: 'Pinned', exact: true }).click()
+  await page.getByRole('button', { name: 'Pinned packages', exact: true }).click()
   await expect(page.locator('.package-tile')).toHaveCount(1)
   await page.getByRole('button', { name: 'Unpin Node.js', exact: true }).click()
-  await expect(page.getByText('Keep your favorites close')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nothing here just yet', exact: true })).toBeVisible()
+})
+
+test('Discover artwork stays on the right at desktop sizes', async ({ page }) => {
+  await page.goto('/')
+  for (const width of [1440, 1200]) {
+    await page.setViewportSize({ width, height: 960 })
+    const boxes = await page.locator('.compact-hero').evaluate(el => { const copy = el.querySelector('.hero-copy')!.getBoundingClientRect(); const art = el.querySelector('.hero-tool-art')!.getBoundingClientRect(); return { copyRight: copy.right, artLeft: art.left, artRight: art.right, viewport: innerWidth } })
+    expect(boxes.artLeft).toBeGreaterThanOrEqual(boxes.copyRight)
+    expect(boxes.artRight).toBeLessThanOrEqual(boxes.viewport)
+  }
 })

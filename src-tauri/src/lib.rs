@@ -118,6 +118,18 @@ async fn start_environment_change(
     projects.start(&engine, change)
 }
 #[tauri::command]
+fn disconnect_project(
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+    id: String,
+) -> Result<(), String> {
+    projects.disconnect(&id, &engine)
+}
+#[tauri::command]
+async fn get_global_pip(outdated: Option<bool>) -> Result<ipak_core::pip::GlobalPip, String> {
+    ipak_core::pip::inspect(outdated.unwrap_or(true)).await
+}
+#[tauri::command]
 async fn get_manager_updates() -> Result<Vec<ipak_core::manager_updates::ManagerUpdate>, String> {
     Ok(ipak_core::manager_updates::check().await)
 }
@@ -144,6 +156,8 @@ pub fn run() {
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
+            disconnect_project,
+            get_global_pip,
             select_project,
             get_project,
             get_environment_packages,

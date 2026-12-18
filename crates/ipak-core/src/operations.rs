@@ -191,6 +191,9 @@ impl Engine {
         self.0.lock().unwrap().current.clone()
     }
     pub fn start(&self, request: Request) -> Result<u64, String> {
+        if request.manager == "pip" {
+            return crate::pip::start(self, request);
+        }
         let (executable, args) = command(&request)?;
         self.launch(request, executable, args)
     }
@@ -417,6 +420,17 @@ impl Engine {
         }
         let mut cancel = cancel;
         let mut cmd = Command::new(&executable);
+        if request.manager == "pip" {
+            for (key, _) in std::env::vars_os() {
+                if key.to_string_lossy().starts_with("PIP_")
+                    || key.to_string_lossy().starts_with("PYTHON")
+                    || key == "VIRTUAL_ENV"
+                    || key == "__PYVENV_LAUNCHER__"
+                {
+                    cmd.env_remove(key);
+                }
+            }
+        }
         cmd.args(&args)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -833,7 +847,11 @@ impl Engine {
                     .map(|l| l.text.to_lowercase())
                     .collect::<Vec<_>>()
                     .join(" ");
-                if detail.contains("authorization") || detail.contains("polkit") {
+                if tail.contains("externally-managed-environment") {
+                    "This Python installation is managed by your operating system. Use Environments or its package manager to change packages.".into()
+                } else if tail.contains("permission denied") || tail.contains("not writeable") {
+                    "This global Python installation is not writable. Use Environments or manage Python through its owner.".into()
+                } else if detail.contains("authorization") || detail.contains("polkit") {
                     "Administrator approval was not completed. Please try again.".into()
                 } else if tail.contains("could not resolve")
                     || tail.contains("failed to connect")
