@@ -21,6 +21,7 @@ jobs:
       - run: pnpm i18n:check
       - run: pnpm test:translations
       - run: node --test scripts/beta-assets.test.mjs
+      - run: node --test scripts/update-manifest.test.mjs
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
   rust:

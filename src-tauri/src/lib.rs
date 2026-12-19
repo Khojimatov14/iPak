@@ -1,5 +1,13 @@
 use tauri::Manager;
 #[tauri::command]
+fn app_update_supported() -> bool {
+    // Distribution packages are updated by their owning package manager.
+    #[cfg(target_os = "linux")]
+    return std::env::var_os("APPIMAGE").is_some();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+#[tauri::command]
 fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     let url = ipak_core::feedback::report_url(
@@ -194,10 +202,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(ipak_core::projects::Projects::default())
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
+            app_update_supported,
             open_sponsor_page,
             open_translation_guide,
             set_ui_language,
