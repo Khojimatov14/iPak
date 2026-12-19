@@ -94,6 +94,9 @@ jobs:
           expected_arch=x86_64
           if [[ "$RELEASE_TARGET" == aarch64-* ]]; then expected_arch=arm64; fi
           lipo "$app_bundle/Contents/MacOS/ipak-desktop" -verify_arch "$expected_arch"
+      - name: Apply explicit macOS installer icon sizing
+        if: runner.os == 'macOS'
+        run: node scripts/style-dmg.mjs '${{ matrix.target }}'
       - name: Collect and checksum installers
         env:
           IPAK_REQUIRE_UPDATER: '1'

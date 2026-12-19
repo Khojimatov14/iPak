@@ -15,14 +15,13 @@ let ink = NSColor(calibratedRed: 0.16, green: 0.13, blue: 0.23, alpha: 1)
 let muted = NSColor(calibratedRed: 0.43, green: 0.39, blue: 0.49, alpha: 1)
 let accent = NSColor(calibratedRed: 0.46, green: 0.32, blue: 0.68, alpha: 1)
 text("iPak", 44, 366, 30, ink, .semibold)
-text("YOUR TOOLS. IN PERFECT ORDER.", 45, 341, 10, accent, .medium)
-text("Your workspace starts here.", 44, 316, 20, ink, .medium)
-text("Drag iPak into Applications to install.", 45, 291, 13, muted)
+text("Your workspace starts here.", 44, 326, 20, ink, .medium)
+text("Drag iPak into Applications to install.", 45, 300, 13, muted)
 // All layout coordinates below share one horizontal centerline, 240px from top.
-// Equal squares reserve 144×144px for real Finder icons AND their labels.
+// Equal squares reserve 160×160px for real 88px Finder icons AND their labels.
 let centerY: CGFloat = 200 // AppKit origin is bottom-left: 440 - 240.
 for x in [CGFloat(190), CGFloat(530)] {
-    let rect = NSRect(x: x - 72, y: centerY - 72, width: 144, height: 144)
+    let rect = NSRect(x: x - 80, y: centerY - 80, width: 160, height: 160)
     NSGraphicsContext.saveGraphicsState()
     let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.045)
     shadow.shadowBlurRadius = 12; shadow.shadowOffset = NSSize(width: 0, height: -4); shadow.set()
@@ -46,15 +45,15 @@ text("github.com/Khojimatov14/iPak", 510, 24, 10, muted)
 // The shipping background always leaves these regions completely empty.
 if CommandLine.arguments.contains("--preview") {
     if let icon = NSImage(contentsOfFile: "src-tauri/icons/128x128.png") {
-        icon.draw(in: NSRect(x: 158, y: centerY - 32, width: 64, height: 64))
+        icon.draw(in: NSRect(x: 146, y: centerY - 44, width: 88, height: 88))
     }
     if let folder = NSImage(contentsOfFile: "/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/ApplicationsFolderIcon.icns") {
-        folder.draw(in: NSRect(x: 498, y: centerY - 32, width: 64, height: 64))
+        folder.draw(in: NSRect(x: 486, y: centerY - 44, width: 88, height: 88))
     }
     for (value, x) in [("iPak", CGFloat(190)), ("Applications", CGFloat(530))] {
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: ink]
         let size = (value as NSString).size(withAttributes: attrs)
-        (value as NSString).draw(at: NSPoint(x: x - size.width / 2, y: centerY - 56), withAttributes: attrs)
+        (value as NSString).draw(at: NSPoint(x: x - size.width / 2, y: centerY - 68), withAttributes: attrs)
     }
 }
 image.unlockFocus()
