@@ -20,12 +20,12 @@ jobs:
           - platform: macos-intel
             os: macos-15-intel
             target: x86_64-apple-darwin
-            bundles: dmg
+            bundles: app,dmg
           # Building on Intel avoids the hosted ARM capacity queue. Rust/Clang cross-compile the ARM binary.
           - platform: macos-apple-silicon
             os: macos-15-intel
             target: aarch64-apple-darwin
-            bundles: dmg
+            bundles: app,dmg
           - platform: windows-x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -67,6 +67,8 @@ jobs:
       - run: cargo test -p ipak-core --locked
       - run: cargo test -p ipak-core --locked real_project_environment_round_trip -- --ignored
       - run: pnpm test
+      - run: pnpm i18n:check
+      - run: pnpm test:translations
       - name: Browser interaction checks
         if: runner.os == 'Linux'
         run: |
@@ -85,7 +87,7 @@ jobs:
           codesign --verify --deep --strict "$app_bundle"
           expected_arch=x86_64
           if [[ "$RELEASE_TARGET" == aarch64-* ]]; then expected_arch=arm64; fi
-          lipo -verify_arch "$expected_arch" "$app_bundle/Contents/MacOS/ipak-desktop"
+          lipo "$app_bundle/Contents/MacOS/ipak-desktop" -verify_arch "$expected_arch"
       - name: Collect and checksum installers
         run: node scripts/collect-beta-assets.mjs '${{ matrix.platform }}' '${{ matrix.target }}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

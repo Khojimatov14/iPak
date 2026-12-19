@@ -11,8 +11,8 @@ it('opens the report form only after a user click and sends no logs or paths', a
   try {
     await act(async () => root.render(createElement(WorkspaceSettings, { open: true, onOpenChange: vi.fn(), preferences: { theme: 'light', compact: false, reduceMotion: false }, onChange: async () => {}, adminActive: false, busy: false, onRevoke: async () => {}, onMessage: vi.fn() })))
     expect(mocks.report).not.toHaveBeenCalled()
-    const button = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('Muammo haqida xabar berish'))!
+    const button = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('Report a problem'))!
     await act(async () => button.click()); expect(mocks.report).toHaveBeenCalledWith(); expect(mocks.report).toHaveBeenCalledOnce()
-    expect(document.body.textContent).toContain('Loglar avtomatik yuborilmaydi.')
+    expect(document.body.textContent).toContain('Logs are not sent automatically.')
   } finally { await act(async () => root.unmount()); host.remove() }
 })

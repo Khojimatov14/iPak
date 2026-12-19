@@ -53,6 +53,7 @@ struct State {
     current: Option<Operation>,
     cancel: Option<watch::Sender<bool>>,
     sequence: u64,
+    language: String,
 }
 #[derive(Default)]
 struct AdminControl {
@@ -187,6 +188,12 @@ fn command(request: &Request) -> Result<(PathBuf, Vec<String>), String> {
     Ok((executable, plan.args))
 }
 impl Engine {
+    pub fn set_language(&self, language: &str) {
+        self.0.lock().unwrap().language = language.to_owned();
+    }
+    pub fn language(&self) -> String {
+        self.0.lock().unwrap().language.clone()
+    }
     pub fn snapshot(&self) -> Option<Operation> {
         self.0.lock().unwrap().current.clone()
     }
@@ -227,7 +234,8 @@ impl Engine {
             }
             if current.is_none() {
                 self.log("system","Waiting for the operating system administrator authorization dialog. iPak never receives or stores your password.\n".into());
-                match crate::admin_session::Session::authorize(&mut cancel).await {
+                match crate::admin_session::Session::authorize(&mut cancel, &self.language()).await
+                {
                     Ok(session) => {
                         *current = Some(session);
                         self.1
@@ -781,6 +789,7 @@ printf '%s %s\n' "$1" "$4"
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
+    pub message_key: String,
     pub id: u64,
     pub request: Request,
     pub status: String,
@@ -834,9 +843,15 @@ impl Engine {
                 .unwrap_or("working")
                 .into()
         };
-        let message = match op.status.as_str() {
-            "succeeded" => "Your workspace has been updated.".into(),
-            "cancelled" => "Stopped. Some changes may already have been applied.".into(),
+        let (message_key, message): (&str, String) = match op.status.as_str() {
+            "succeeded" => (
+                "operation.succeeded",
+                "Your workspace has been updated.".into(),
+            ),
+            "cancelled" => (
+                "operation.cancelled",
+                "Stopped. Some changes may already have been applied.".into(),
+            ),
             "failed" => {
                 let detail = op.message.to_lowercase();
                 let tail = op
@@ -848,29 +863,32 @@ impl Engine {
                     .collect::<Vec<_>>()
                     .join(" ");
                 if tail.contains("externally-managed-environment") {
-                    "This Python installation is managed by your operating system. Use Environments or its package manager to change packages.".into()
+                    ("operation.pythonManaged", "This Python installation is managed by your operating system. Use Environments or its package manager to change packages.".into())
                 } else if tail.contains("permission denied") || tail.contains("not writeable") {
-                    "This global Python installation is not writable. Use Environments or manage Python through its owner.".into()
+                    ("operation.pythonReadOnly", "This global Python installation is not writable. Use Environments or manage Python through its owner.".into())
                 } else if detail.contains("authorization") || detail.contains("polkit") {
-                    "Administrator approval was not completed. Please try again.".into()
+                    (
+                        "operation.authorization",
+                        "Administrator approval was not completed. Please try again.".into(),
+                    )
                 } else if tail.contains("could not resolve")
                     || tail.contains("failed to connect")
                     || tail.contains("network is unreachable")
                 {
-                    "The manager could not connect. Check your internet connection and try again."
-                        .into()
+                    ("operation.network", "The manager could not connect. Check your internet connection and try again.".into())
                 } else if tail.contains("depends on")
                     || tail.contains("dependent")
                     || tail.contains("unmet dependencies")
                 {
-                    "Other tools depend on this package. Check its dependencies before trying again.".into()
+                    ("operation.dependencies", "Other tools depend on this package. Check its dependencies before trying again.".into())
                 } else {
-                    "The package manager could not finish this change. Your installed list has been refreshed.".into()
+                    ("operation.failed", "The package manager could not finish this change. Your installed list has been refreshed.".into())
                 }
             }
-            _ => String::new(),
+            _ => ("operation.working", String::new()),
         };
         Some(Summary {
+            message_key: message_key.into(),
             id: op.id,
             request: op.request,
             status: op.status,
@@ -904,11 +922,13 @@ mod summary_tests {
         });
         let summary = engine.summary().unwrap();
         assert_eq!(summary.phase, "downloading");
+        assert_eq!(summary.message_key, "operation.working");
         let json = serde_json::to_value(summary).unwrap();
         assert!(json.get("logs").is_none());
         assert!(json.get("exitCode").is_none());
         assert!(!json.to_string().contains("internal-command-details"));
         engine.finish("failed", Some(7), "internal-command-details".into());
+        assert_eq!(engine.summary().unwrap().message_key, "operation.failed");
         assert!(!engine
             .summary()
             .unwrap()

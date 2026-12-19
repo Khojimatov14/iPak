@@ -6,7 +6,7 @@ import App from './App'
 import type { Operation } from './lib/types'
 const mocks = vi.hoisted(() => ({ start: vi.fn(), current: null as Operation | null }))
 vi.mock('./lib/bridge', () => ({
-  isDesktop: true, defaultPreferences: { theme: 'dark', compact: false, reduceMotion: false }, platformName: () => 'macOS', archName: () => 'Intel',
+  setNativeLanguage: vi.fn(async () => {}), isDesktop: true, defaultPreferences: { theme: 'dark', compact: false, reduceMotion: false }, platformName: () => 'macOS', archName: () => 'Intel',
   getDashboard: async () => ({ platform: 'macos', arch: 'x86_64', scannedAt: 1, managers: [{ id: 'macports', name: 'MacPorts', available: true, version: '2.12', packageCount: 1, error: null }], packages: [{ id: 'macports:jq', name: 'jq', manager: 'macports', version: '1.7.1' }] }),
   getPreferences: async () => ({ theme: 'dark', compact: false, reduceMotion: false }), savePreferences: vi.fn(),
   searchPackages: async () => ({ packages: [{ id: 'macports:jq', package: 'jq', name: 'jq', manager: 'macports', description: 'JSON tools', category: 'sysutils', version: '1.8.2' }, { id: 'macports:ffmpeg', package: 'ffmpeg', name: 'ffmpeg', manager: 'macports', description: 'Media tools', category: 'multimedia', version: '8' }], issues: [], truncated: false }),

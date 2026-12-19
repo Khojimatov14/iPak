@@ -49,6 +49,11 @@
       }
     },
     "publisher": "Khojimatov14",
-    "homepage": "https://github.com/Khojimatov14/iPak"
+    "homepage": "https://github.com/Khojimatov14/iPak",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "../LICENSE": "LICENSE"
+    }
   }
 }

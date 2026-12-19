@@ -10,6 +10,7 @@ pub mod admin_session;
 pub mod authorization;
 pub mod catalog;
 pub mod feedback;
+pub mod localization;
 pub mod manager_updates;
 pub mod operations;
 pub mod pip;
@@ -22,6 +23,11 @@ pub struct Preferences {
     pub theme: String,
     pub compact: bool,
     pub reduce_motion: bool,
+    #[serde(default = "default_language")]
+    pub language: String,
+}
+fn default_language() -> String {
+    "system".into()
 }
 impl Default for Preferences {
     fn default() -> Self {
@@ -29,6 +35,7 @@ impl Default for Preferences {
             theme: "dark".into(),
             compact: false,
             reduce_motion: false,
+            language: default_language(),
         }
     }
 }
