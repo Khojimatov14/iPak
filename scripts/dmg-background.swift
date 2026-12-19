@@ -18,10 +18,10 @@ text("iPak", 44, 366, 30, ink, .semibold)
 text("Your workspace starts here.", 44, 326, 20, ink, .medium)
 text("Drag iPak into Applications to install.", 45, 300, 13, muted)
 // All layout coordinates below share one horizontal centerline, 240px from top.
-// Equal squares reserve 160×160px for real 88px Finder icons AND their labels.
+// Original 144×144px squares, with larger 88px icons and room for labels.
 let centerY: CGFloat = 200 // AppKit origin is bottom-left: 440 - 240.
 for x in [CGFloat(190), CGFloat(530)] {
-    let rect = NSRect(x: x - 80, y: centerY - 80, width: 160, height: 160)
+    let rect = NSRect(x: x - 72, y: centerY - 72, width: 144, height: 144)
     NSGraphicsContext.saveGraphicsState()
     let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.045)
     shadow.shadowBlurRadius = 12; shadow.shadowOffset = NSSize(width: 0, height: -4); shadow.set()
@@ -53,7 +53,7 @@ if CommandLine.arguments.contains("--preview") {
     for (value, x) in [("iPak", CGFloat(190)), ("Applications", CGFloat(530))] {
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: ink]
         let size = (value as NSString).size(withAttributes: attrs)
-        (value as NSString).draw(at: NSPoint(x: x - size.width / 2, y: centerY - 68), withAttributes: attrs)
+        (value as NSString).draw(at: NSPoint(x: x - size.width / 2, y: centerY - 64), withAttributes: attrs)
     }
 }
 image.unlockFocus()
