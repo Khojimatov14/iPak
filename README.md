@@ -98,9 +98,35 @@ Discover offers a broader selection of common tools from each supported manager'
 
 ### Open beta installers
 
+**[Download iPak Desktop 0.1.0-beta.1](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.1)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
+
 Desktop beta preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop beta installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft prerelease**. Publication is a separate review step. The first beta is not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
 
 Use **Settings → Report a problem** (or its translated label) to open the public bug report form. Only the app version and generic platform are prefilled; logs and project data are not automatically sent.
+
+### macOS: first launch with Open Anyway
+
+This beta has an ad-hoc signature and has not been notarized by Apple. macOS may
+show “Apple could not verify iPak is free of malware.” Before allowing it, confirm
+you downloaded the matching Intel or Apple Silicon DMG from this repository's
+[desktop beta release](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.1)
+and compare its SHA-256 with the attached `SHA256SUMS.txt`.
+
+1. In the DMG, copy **iPak** into **Applications**, then launch that copy.
+2. If macOS blocks it, choose **Done** (`Готово`) to close the alert.
+3. In **System Settings → Privacy & Security** (`Системные настройки → Конфиденциальность и безопасность`), find the iPak entry and choose **Open Anyway** (`Всё равно открыть`).
+4. Authorize with your Mac's password or Touch ID if requested, then confirm **Open** (`Открыть`). This adds an exception for this app; subsequent launches normally use the usual app icon.
+
+**Özbekça:** DMG içidagi iPakʼni **Applications** jildiga köçiring va oçing.
+Ogohlantiriş çiqsa, **Done / Готово** ni bosing. **System Settings → Privacy & Security**
+bölimida iPak uçun **Open Anyway / Всё равно открыть** ni tanlang. Tizim sörasa,
+parol yoki Touch ID bilan tasdiqlang, söng **Open / Открыть** ni bosing.
+
+Follow this only for a copy whose source you trust. If the message says the app
+**will damage your computer**, is **damaged**, or a checksum differs, stop and
+[report the problem](https://github.com/Khojimatov14/iPak/issues/new?template=bug-report.yml).
+On an organization-managed Mac, an administrator may restrict this option.
+[Apple's opening instructions](https://support.apple.com/en-us/102445).
 
 ### Languages and contributions
 
