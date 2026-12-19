@@ -12,6 +12,13 @@ fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
     })
 }
 #[tauri::command]
+fn open_sponsor_page(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url("https://github.com/sponsors/Khojimatov14", None::<&str>)
+        .map_err(|_| "Could not open sponsor page".into())
+}
+#[tauri::command]
 fn open_translation_guide(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
@@ -191,6 +198,7 @@ pub fn run() {
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
+            open_sponsor_page,
             open_translation_guide,
             set_ui_language,
             disconnect_project,
