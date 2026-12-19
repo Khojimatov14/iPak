@@ -12,7 +12,7 @@ tempfile = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["process", "time", "rt-multi-thread", "macros", "io-util", "sync", "net"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
