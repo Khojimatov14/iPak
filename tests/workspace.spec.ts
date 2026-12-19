@@ -97,3 +97,37 @@ test('sidebar icon frames stay square beside long labels', async ({ page }) => {
     for (const icon of icons) { expect(Math.abs(icon.width - icon.height)).toBeLessThanOrEqual(1); expect(icon.width).toBeGreaterThanOrEqual(30) }
   }
 })
+
+test('Uzbek switches the workspace immediately and persists across reloads', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Open settings', exact: true }).click()
+  await page.getByLabel('Language', { exact: true }).selectOption('uz')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uz')
+  await expect(page.getByRole('button', { name: 'Muammo haqida xabar beriş', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Oynani yopiş', exact: true }).click()
+  await expect(page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('button', { name: 'Örnatilgan', exact: true })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Barça paketlar' })).toBeVisible()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uz')
+  await page.getByRole('button', { name: 'Sozlamalarni oçiş', exact: true }).click()
+  await page.getByLabel('Til', { exact: true }).selectOption('en')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.getByRole('button', { name: 'Report a problem', exact: true })).toBeVisible()
+})
+
+test('Uzbek long labels fit compact list and settings in light and dark themes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ipak-preferences', JSON.stringify({ theme: 'dark', compact: true, reduceMotion: true, language: 'uz' })))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Röyxat körinişi', exact: true }).click()
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
+  }
+  await page.getByRole('button', { name: 'Sozlamalarni oçiş', exact: true }).click()
+  for (const theme of ['Kunduzgi', 'Tungi']) {
+    await page.getByRole('button', { name: theme, exact: true }).click()
+    await expect(page.getByLabel('Til', { exact: true })).toBeVisible()
+    const bounds = await page.getByRole('dialog').boundingBox()
+    expect(bounds!.height).toBeLessThanOrEqual(900)
+  }
+})

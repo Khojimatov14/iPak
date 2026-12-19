@@ -12,6 +12,24 @@ fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
     })
 }
 #[tauri::command]
+fn open_translation_guide(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(
+            "https://github.com/Khojimatov14/iPak/blob/main/docs/TRANSLATING.md",
+            None::<&str>,
+        )
+        .map_err(|_| "Could not open translation guide".into())
+}
+#[tauri::command]
+fn set_ui_language(engine: tauri::State<'_, ipak_core::operations::Engine>, language: String) {
+    engine.set_language(if ipak_core::localization::supported(&language) {
+        &language
+    } else {
+        "en"
+    });
+}
+#[tauri::command]
 async fn get_dashboard() -> Result<ipak_core::Dashboard, String> {
     Ok(ipak_core::dashboard().await)
 }
@@ -92,10 +110,14 @@ async fn select_project(
     projects: tauri::State<'_, ipak_core::projects::Projects>,
 ) -> Result<Option<ipak_core::projects::Project>, String> {
     use tauri_plugin_dialog::DialogExt;
+    let language = app.state::<ipak_core::operations::Engine>().language();
     let path = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .set_title("Choose a Python project")
+            .set_title(ipak_core::localization::text(
+                &language,
+                "native.projectPicker.title",
+            ))
             .blocking_pick_folder()
     })
     .await
@@ -169,6 +191,8 @@ pub fn run() {
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
+            open_translation_guide,
+            set_ui_language,
             disconnect_project,
             get_global_pip,
             select_project,

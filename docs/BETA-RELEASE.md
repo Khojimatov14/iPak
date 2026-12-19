@@ -21,4 +21,4 @@ The `Desktop beta installers` workflow builds macOS Intel DMG, Apple Silicon DMG
 - The first beta does not configure a self-updater. Future automatic updates require a separately protected signing key and a verified update flow.
 - Report links contain the version and generic OS/architecture only. They open a public GitHub issue form; submitting it is the user's choice. No logs, passwords, usernames or project files are uploaded.
 
-The workflow stores individual platform artifacts for 30 days. Release assets remain associated with the draft/published release separately. Signing identities, public release approval and the project's source license are separate owner decisions; this preparation does not select a new source license.
+iPak source, translations and documentation are MIT licensed; retain dependency notices.

@@ -20,7 +20,6 @@ mod unix {
         time::{timeout, Duration},
     };
     const MAX_FRAME: usize = 65536;
-    pub const PROMPT: &str = "iPak administrator huquqlarini talab qiladigan o‘zgarishlarni kiritmoqchi. Bunga ruxsat berish uchun parolingizni kiriting.";
     #[derive(Debug, Serialize, Deserialize)]
     #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
     enum Message {
@@ -139,7 +138,13 @@ mod unix {
     fn apple_quote(value: &str) -> String {
         format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
     }
-    fn mac_script(executable: &Path, socket: &Path, pid: u32, uid: u32) -> Result<String, String> {
+    fn mac_script(
+        executable: &Path,
+        socket: &Path,
+        pid: u32,
+        uid: u32,
+        language: &str,
+    ) -> Result<String, String> {
         let exe = executable.to_str().ok_or("Application path is not UTF-8")?;
         let socket = socket.to_str().ok_or("Session path is not UTF-8")?;
         let command = format!(
@@ -150,7 +155,10 @@ mod unix {
         Ok(format!(
             "do shell script {} with administrator privileges with prompt {}",
             apple_quote(&command),
-            apple_quote(PROMPT)
+            apple_quote(&crate::localization::text(
+                language,
+                "native.authorization.prompt"
+            ))
         ))
     }
     pub struct Session {
@@ -166,7 +174,10 @@ mod unix {
         pub error: Option<String>,
     }
     impl Session {
-        pub async fn authorize(cancel: &mut watch::Receiver<bool>) -> Result<Self, String> {
+        pub async fn authorize(
+            cancel: &mut watch::Receiver<bool>,
+            language: &str,
+        ) -> Result<Self, String> {
             let directory = tempfile::Builder::new()
                 .prefix("ipak-admin-")
                 .tempdir_in("/tmp")
@@ -184,7 +195,7 @@ mod unix {
             let uid = unsafe { libc::geteuid() };
             let mut command = if cfg!(target_os = "macos") {
                 let mut c = Command::new("/usr/bin/osascript");
-                c.args(["-e", &mac_script(&exe, &socket, pid, uid)?]);
+                c.args(["-e", &mac_script(&exe, &socket, pid, uid, language)?]);
                 c
             } else {
                 let mut c = Command::new("/usr/bin/pkexec");
@@ -618,10 +629,35 @@ mod unix {
             })
             .is_err());
             assert_eq!(shell_quote("a'b"), "'a'\\''b'");
-            let script =
-                mac_script(Path::new("/a b/iPak"), Path::new("/tmp/a/socket"), 123, 501).unwrap();
+            let script = mac_script(
+                Path::new("/a b/iPak"),
+                Path::new("/tmp/a/socket"),
+                123,
+                501,
+                "uz",
+            )
+            .unwrap();
             assert!(script.contains("with administrator privileges"));
-            assert!(script.contains(PROMPT));
+            assert!(script.contains(&crate::localization::text(
+                "uz",
+                "native.authorization.prompt"
+            )));
+            let english = mac_script(
+                Path::new("/a b/iPak"),
+                Path::new("/tmp/a/socket"),
+                123,
+                501,
+                "en",
+            )
+            .unwrap();
+            assert!(english.contains(&crate::localization::text(
+                "en",
+                "native.authorization.prompt"
+            )));
+            assert!(!english.contains(&crate::localization::text(
+                "uz",
+                "native.authorization.prompt"
+            )));
             assert_eq!(
                 broker_entry(&["app".into(), "--ipak-privileged-operation".into()]),
                 Some(77)

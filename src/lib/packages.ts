@@ -1,5 +1,6 @@
+import { isTranslationKey, t } from './i18n'
 import type { InstalledPackage, NativePackage, OperationAction, PackageItem, PackageUpdate } from './types'
-export const managerName = (id: string) => ({ pip: 'pip · Global', venv: 'Python environment', homebrew: 'Homebrew', macports: 'MacPorts', apt: 'APT', winget: 'WinGet' }[id] || id)
+export const managerName = (id: string) => ({ pip: t("managers.pip.globalName"), venv: t("managers.venv.name"), homebrew: 'Homebrew', macports: 'MacPorts', apt: 'APT', winget: 'WinGet' }[id] || id)
 function same(a: string, b: string) { return a.toLowerCase() === b.toLowerCase() }
 function aptBase(id: string) { return id.split(':')[0] }
 function sameApt(a: string, b: string) { return same(aptBase(a), aptBase(b)) && (!a.includes(':') || !b.includes(':') || same(a, b)) }
@@ -23,5 +24,9 @@ export function decoratePackage(p: NativePackage): PackageItem {
   return { ...p, icon: brand[0], color: brand[1] }
 }
 export function inventoryPackage(p: InstalledPackage): PackageItem {
-  return decoratePackage({ id: p.id, package: p.name, name: p.name, manager: p.manager, version: p.version, description: 'In your workspace', category: 'Installed' })
+  return decoratePackage({ id: p.id, package: p.name, name: p.name, manager: p.manager, version: p.version, description: '', descriptionKey: 'packages.inventoryDescription', category: 'Installed' })
+}
+
+export function packageDescription(item: Pick<NativePackage, 'description' | 'descriptionKey'>): string {
+  return isTranslationKey(item.descriptionKey) ? t(item.descriptionKey) : item.description || t('packages.descriptionFallback')
 }

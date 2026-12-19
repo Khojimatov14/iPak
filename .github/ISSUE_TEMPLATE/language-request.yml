@@ -1,0 +1,26 @@
+name: Language / translation
+description: Request a language or report a translation problem.
+title: "[Translation]: "
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language and native name
+      placeholder: "French / Français / fr"
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What would you like to add or correct?
+      description: For corrections, include the screen and suggested wording. Translation files can be edited directly in GitHub; see docs/TRANSLATING.md.
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to help translate or review?
+      options:
+        - I can translate
+        - I can review
+        - I am requesting a language

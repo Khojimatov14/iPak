@@ -2,6 +2,8 @@
 
 A considered, local-first workspace for your package managers.
 
+[Contribute](CONTRIBUTING.md) · [Add your language](docs/TRANSLATING.md) · [MIT license](LICENSE)
+
 **Tauri 2 · Rust · Tokio · React · TypeScript · Tailwind CSS · shadcn/ui · SQLite**
 
 ## Start
@@ -63,7 +65,7 @@ pnpm tauri build
 ```
 
 Development builds use ad-hoc signing on macOS. Public distribution will require
-platform signing/notarization and a dedicated desktop release pipeline.
+platform signing/notarization. The beta installer pipeline is documented below.
 
 See [operations](docs/OPERATIONS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md),
 and [validation](docs/VALIDATION.md).
@@ -98,4 +100,21 @@ Discover offers a broader selection of common tools from each supported manager'
 
 Desktop beta preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop beta installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft prerelease**. Publication is a separate review step. The first beta is not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
 
-Use **Settings → Muammo haqida xabar berish** to open the public bug report form. Only the app version and generic platform are prefilled; logs and project data are not automatically sent.
+Use **Settings → Report a problem** (or its translated label) to open the public bug report form. Only the app version and generic platform are prefilled; logs and project data are not automatically sent.
+
+### Languages and contributions
+
+Choose **Settings → Language** to switch immediately between English and **Özbekça**
+(2026 alphabet: Ö, Ğ, Ş, Ç). The default follows the system language, with English fallback.
+The preference stays on this device and survives restarts.
+
+**Add a language by adding one JSON file.** No Rust/React edits, server, registration
+list or local build are required. See [the browser-only translation guide](docs/TRANSLATING.md).
+Translation keys are stable namespaced IDs (for example `catalog.zstd.description`);
+changing English wording does not rename a key or disconnect other languages.
+Translations ship offline with each app build. Package descriptions from external
+manager catalogs keep their source language.
+
+Code, translations and documentation are available under [MIT](LICENSE). Dependencies
+and packages controlled by iPak retain their own licenses. See [CONTRIBUTING.md](CONTRIBUTING.md),
+[community conduct](CODE_OF_CONDUCT.md) and [contributors](CONTRIBUTORS.md).
