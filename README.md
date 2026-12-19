@@ -36,6 +36,8 @@ app reads actual local managers; it never substitutes sample data for a failed s
 
 ## Current workspace
 
+- In-app updates with signed downloads and progress; see [application updates](docs/APP-UPDATES.md).
+
 - Compact grid/list package cards with direct Install, Remove and real Update actions.
 - Live manager catalog search for MacPorts, Homebrew formulae, APT and WinGet.
 - Native installed inventory and manager-reported available updates, with visible
@@ -107,7 +109,7 @@ Discover offers a broader selection of common tools from each supported manager'
 
 ### Open beta installers
 
-**[Download iPak Desktop 0.1.0-beta.1](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.1)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
+**[Download iPak Desktop 0.1.0-beta.2](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.2)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
 
 Desktop beta preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop beta installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft prerelease**. Publication is a separate review step. The first beta is not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
 
@@ -118,7 +120,7 @@ Use **Settings → Report a problem** (or its translated label) to open the publ
 This beta has an ad-hoc signature and has not been notarized by Apple. macOS may
 show “Apple could not verify iPak is free of malware.” Before allowing it, confirm
 you downloaded the matching Intel or Apple Silicon DMG from this repository's
-[desktop beta release](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.1)
+[desktop beta release](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.2)
 and compare its SHA-256 with the attached `SHA256SUMS.txt`.
 
 1. In the DMG, copy **iPak** into **Applications**, then launch that copy.

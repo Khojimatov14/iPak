@@ -174,3 +174,15 @@ body { font-size: 14px; }
 .sidebar .support-nav:hover { background: var(--accent-bg); border-color: var(--accent); }
 .sidebar .support-nav > svg { flex-shrink: 0; }
 .sidebar .support-nav > span { white-space: normal !important; line-height: 1.4; }
+
+.app-update { margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.sidebar { overflow-y: auto; }
+.sidebar > * { flex-shrink: 0; }
+.app-update-heading { display: flex; gap: 8px; align-items: center; color: var(--accent); }
+.app-update-heading strong { font-size: 13px; font-weight: 600; }
+.app-update-heading button { display: inline-flex; align-items: center; margin-left: auto; padding: 5px 8px; border-radius: 7px; background: var(--accent-bg); font-size: 13px; color: var(--accent); }
+.app-update p,.app-update small { display: block; margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.app-update-track { margin-top: 10px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.app-update-track span { display: block; width: 35%; height: 100%; border-radius: inherit; background: var(--accent); }
+.app-update-track:not([aria-valuenow]) span { animation: premium-progress-flow 1.8s ease-in-out infinite; }
+@media(max-width:760px) { .app-update { padding: 9px 3px; }.app-update-heading { flex-wrap: wrap; justify-content: center; }.app-update-heading strong,.app-update p,.app-update small { display: none; }.app-update-heading button { margin: 0; font-size: 10px; } }

@@ -32,3 +32,20 @@ test('missing and ambiguous installer outputs cannot be uploaded as a complete p
     assert.notEqual(run(dir, 'collect-beta-assets.mjs', 'macos-intel', 'x86_64-apple-darwin').status, 0)
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 })
+test('updater releases require all update bundles and signatures in the checksum set', () => {
+  const dir = fixture()
+  const signed = (script, ...args) => spawnSync(process.execPath, [path.join(scripts, script), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, IPAK_REQUIRE_UPDATER: '1' } })
+  try {
+    for (const [platform, target, extensions, updateExt] of [['macos-intel', 'x86_64-apple-darwin', ['.dmg'], '.app.tar.gz'], ['macos-apple-silicon', 'aarch64-apple-darwin', ['.dmg'], '.app.tar.gz'], ['windows-x64', 'x86_64-pc-windows-msvc', ['.exe'], '.exe'], ['linux-x64', 'x86_64-unknown-linux-gnu', ['.deb', '.AppImage'], '.AppImage']]) {
+      const bundle = path.join(dir, 'target', target, 'release/bundle/fixture'); fs.mkdirSync(bundle, { recursive: true })
+      for (const ext of new Set([...extensions, updateExt])) fs.writeFileSync(path.join(bundle, `iPak_fixture${ext}`), Buffer.alloc(4096, platform))
+      assert.notEqual(signed('collect-beta-assets.mjs', platform, target).status, 0)
+      fs.writeFileSync(path.join(bundle, `iPak_fixture${updateExt}.sig`), Buffer.from('fixture signature, not a production signature').toString('base64'))
+      const result = signed('collect-beta-assets.mjs', platform, target); assert.equal(result.status, 0, result.stderr)
+    }
+    const complete = signed('verify-beta-assets.mjs'); assert.equal(complete.status, 0, complete.stderr)
+    assert.equal(fs.readFileSync(path.join(dir, 'release-assets/SHA256SUMS.txt'), 'utf8').trim().split('\n').length, 11)
+    fs.appendFileSync(path.join(dir, 'release-assets/iPak_0.1.0-beta.1_windows-x64.exe.sig'), 'tampered')
+    assert.match(signed('verify-beta-assets.mjs').stderr, /Checksum mismatch/)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+})
