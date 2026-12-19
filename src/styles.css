@@ -168,3 +168,9 @@ body { font-size: 14px; }
 /* WebKit's native popup ignores padding unless its native appearance is reset. */
 .language-setting p { margin: 8px 0 12px; }.language-setting select { -webkit-appearance: none; appearance: none; display: block; height: 44px; min-height: 44px; line-height: 1.4; margin-top: 10px; padding-inline-end: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23938b9f' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; }
 [dir=rtl] .language-setting select { background-position: left 12px center; }
+
+/* Optional project support, using theme-aware colors. */
+.sidebar .support-nav { color: var(--accent); border: 1px solid var(--line); margin-bottom: 6px; }
+.sidebar .support-nav:hover { background: var(--accent-bg); border-color: var(--accent); }
+.sidebar .support-nav > svg { flex-shrink: 0; }
+.sidebar .support-nav > span { white-space: normal !important; line-height: 1.4; }

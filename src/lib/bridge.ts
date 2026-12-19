@@ -22,6 +22,11 @@ export async function forgetAdministratorPassword(): Promise<void> { if (!isDesk
 export async function getAdminSession(): Promise<boolean> { return isDesktop ? invoke('get_admin_session') : false }
 export async function revokeAdminSession(): Promise<void> { if (isDesktop) return invoke('revoke_admin_session') }
 
+export async function supportProject(): Promise<void> {
+  if (isDesktop) return invoke('open_sponsor_page')
+  window.open('https://github.com/sponsors/Khojimatov14', '_blank', 'noopener,noreferrer')
+}
+
 export async function reportIssue(): Promise<void> {
   if (isDesktop) return invoke('open_issue_report')
   window.open('https://github.com/Khojimatov14/iPak/issues/new?template=bug-report.yml', '_blank', 'noopener,noreferrer')

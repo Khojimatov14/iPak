@@ -2,9 +2,18 @@
 
 A considered, local-first workspace for your package managers.
 
-[Contribute](CONTRIBUTING.md) · [Add your language](docs/TRANSLATING.md) · [MIT license](LICENSE)
+[Contribute](CONTRIBUTING.md) · [Add your language](docs/TRANSLATING.md) · [MIT license](LICENSE) · [Support iPak](https://github.com/sponsors/Khojimatov14)
 
 **Tauri 2 · Rust · Tokio · React · TypeScript · Tailwind CSS · shadcn/ui · SQLite**
+
+## Support iPak
+
+[Sponsor iPak on GitHub](https://github.com/sponsors/Khojimatov14). Our first goal
+is **$99 for the first year of Apple Developer Program membership**, so we can
+sign and notarize macOS releases for Intel and Apple Silicon. Regional pricing
+may vary. One-time contributions of $5, $10, $25, or a custom amount are welcome.
+Funds beyond the membership cost support future renewals and project maintenance.
+iPak remains free and open source; financial support is optional.
 
 ## Start
 
