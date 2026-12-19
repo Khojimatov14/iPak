@@ -1,5 +1,5 @@
 // Tauri's config exposes positions but not icon size. Reuse its generated
-// create-dmg script to apply the same layout with an explicit 88px icon size.
+// create-dmg script to apply the same layout with an explicit icon canvas.
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -15,10 +15,10 @@ const output='iPak-styled.dmg'
 execFileSync('bash',[path.join(bundle,'dmg/bundle_dmg.sh'),
  '--volname','iPak','--volicon',path.join(root,'src-tauri/icons/icon.icns'),
  '--background',path.join(root,'src-tauri',layout.background),
- '--icon-size','88','--text-size','13',
+ '--icon-size','156','--text-size','13',
  '--window-size',String(layout.windowSize.width),String(layout.windowSize.height),
  '--icon','iPak.app',String(layout.appPosition.x),String(layout.appPosition.y),
  '--app-drop-link',String(layout.applicationFolderPosition.x),String(layout.applicationFolderPosition.y),
  '--hide-extension','iPak.app',output,'iPak.app'],{cwd:path.join(bundle,'macos'),stdio:'inherit'})
 fs.renameSync(path.join(bundle,'macos',output),path.join(bundle,'dmg',dmgs[0]))
-console.log('Applied 88px icons, 13px labels and the configured premium DMG layout')
+console.log('Applied 156px icon canvases, 13px labels and the configured premium DMG layout')

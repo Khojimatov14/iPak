@@ -29,7 +29,7 @@ The bundle has no `licenseFile` installer prompt. MIT metadata and the bundled L
 
 The PNG background is generated from `scripts/dmg-background.swift` using AppKit. DMG icon positions and the 720×440 window are defined in tauri.conf.json. `TAURI_BUNDLER_DMG_IGNORE_CI=true` is required in macOS release builds because normal CI mode skips the Finder layout and background. A layout failure should be fixed rather than silently publishing a plain DMG.
 
-`node scripts/style-dmg.mjs <macOS-target>` reapplies this layout using Tauri's generated create-dmg tool with explicit 88px icons and 13px labels. The beta workflow runs it before checksumming. For a local DMG build, run it after `pnpm tauri build --target <macOS-target> --bundles app,dmg`. The 144×144px cards, arrow and icon positions share a centerline 240px from the top. `--preview` on the Swift generator renders a separate alignment proof with icons; those icons are never painted into the shipping background.
+`node scripts/style-dmg.mjs <macOS-target>` reapplies this layout using Tauri's generated create-dmg tool with explicit 156px icon canvases (approximately 144px visible artwork) and 13px labels. The beta workflow runs it before checksumming. For a local DMG build, run it after `pnpm tauri build --target <macOS-target> --bundles app,dmg`. The 144×144px cards, arrow and icon positions share a centerline 240px from the top. `--preview` on the Swift generator renders a separate alignment proof with icons; those icons are never painted into the shipping background.
 
 Regenerate the artwork on macOS with:
 
