@@ -5,13 +5,15 @@ import { FolderOpen, Plus, RefreshCw, FileText, Box, ArrowUpRight, Trash2, Check
 import { invoke } from '@tauri-apps/api/core'
 import { Button } from './ui/button'
 import { isDesktop } from '../lib/bridge'
-export interface PythonProject { id: string; name: string; path: string; environment: string | null; requirements: string[]; pythonAvailable: boolean }
+export interface PythonProject { id: string; name: string; path: string; environment: string | null; requirements: string[]; pythonAvailable: boolean; available: boolean }
 interface PythonPackage { name: string; version: string; latest_version?: string }
 interface Inventory { packages: PythonPackage[]; outdated: PythonPackage[]; issue: string | null }
 export function PythonWorkspace({ busy, revision, onStarted }: { busy: boolean; revision: number; onStarted: () => Promise<void> }) {
   useTranslation()
   const [projects, setProjects] = useState<PythonProject[]>([])
   const [selected, setSelected] = useState('')
+  const [restoring, setRestoring] = useState(isDesktop)
+  const [connectionRevision, setConnectionRevision] = useState(0)
   const [inventory, setInventory] = useState<Inventory>({ packages: [], outdated: [], issue: null })
   const [loading, setLoading] = useState(false)
   const [pending, setPending] = useState(false)
@@ -22,12 +24,21 @@ export function PythonWorkspace({ busy, revision, onStarted }: { busy: boolean; 
   const [marked, setMarked] = useState<string[]>([])
   const [detaching, setDetaching] = useState(false)
   const project = projects.find(p => p.id === selected)
+  useEffect(() => {
+    if (!isDesktop) return
+    let stale = false
+    void invoke<PythonProject[]>('list_projects').then(saved => {
+      if (stale) return
+      setProjects(saved); setSelected(saved.find(p => p.available)?.id || saved[0]?.id || '')
+    }).catch(e => { if (!stale) setError(userError(e)) }).finally(() => { if (!stale) setRestoring(false) })
+    return () => { stale = true }
+  }, [])
   async function select() {
-    try { const p = await invoke<PythonProject | null>('select_project'); if (!p) return; setProjects(prev => [...prev.filter(x => x.id !== p.id), p]); setSelected(p.id); setError('') } catch (e) { setError(userError(e)) }
+    try { const p = await invoke<PythonProject | null>('select_project'); if (!p) return; setProjects(prev => [...prev.filter(x => x.id !== p.id), p]); setSelected(p.id); setConnectionRevision(n => n + 1); setError('') } catch (e) { setError(userError(e)) }
   }
   useEffect(() => {
     setMarked([]); setFilter(''); setName('')
-    if (!selected) { setInventory({ packages: [], outdated: [], issue: null }); return }
+    if (!selected || !projects.find(p => p.id === selected)?.available) { setInventory({ packages: [], outdated: [], issue: null }); return }
     let stale = false; setLoading(true); setError(''); setInventory({ packages: [], outdated: [], issue: null })
     void (async () => { try {
       const p = await invoke<PythonProject>('get_project', { id: selected }); if (stale) return
@@ -35,7 +46,7 @@ export function PythonWorkspace({ busy, revision, onStarted }: { busy: boolean; 
       if (p.environment) { const list = await invoke<Inventory>('get_environment_packages', { id: selected }); if (!stale) setInventory(list) }
     } catch (e) { if (!stale) setError(userError(e)) } finally { if (!stale) setLoading(false) } })()
     return () => { stale = true }
-  }, [selected, revision])
+  }, [selected, revision, connectionRevision])
   async function change(action: string, pkg?: string) {
     if (!project || busy || pending) return
     setPending(true); setError('')
@@ -49,12 +60,14 @@ export function PythonWorkspace({ busy, revision, onStarted }: { busy: boolean; 
   const filtered = inventory.packages.filter(p => p.name.toLowerCase().includes(filter.toLowerCase()))
   const allMarked = filtered.length > 0 && filtered.every(p => marked.includes(p.name))
   function toggle(name: string) { setMarked(prev => prev.includes(name) ? prev.filter(n => n !== name) : prev.length < 100 ? [...prev, name] : prev) }
-  return <section className="workspace-page python-workspace"><div className="page-heading"><div><div className="eyebrow">{t("environments.eyebrow")}</div><h1>{t("environments.title")}</h1><p>{t("environments.description")}</p></div><Button variant="secondary" disabled={!isDesktop || pending} onClick={() => void select()}><FolderOpen size={16} /> {t("environments.chooseFolder")}</Button></div>
+  return <section className="workspace-page python-workspace"><div className="page-heading"><div><div className="eyebrow">{t("environments.eyebrow")}</div><h1>{t("environments.title")}</h1><p>{t("environments.description")}</p></div><Button variant="secondary" disabled={!isDesktop || pending || restoring} onClick={() => void select()}><FolderOpen size={16} /> {t("environments.chooseFolder")}</Button></div>
     {error && <div className="catalog-notice" role="alert">{error}</div>}
-    {!project ? <div className="python-welcome"><span className="python-emblem"><Box size={34} strokeWidth={1.3} /></span><h2>{t("environments.welcome.title")}</h2><p>{t("environments.welcome.description")}</p><Button disabled={!isDesktop} onClick={() => void select()}><FolderOpen size={16} /> {t("environments.openProject")}</Button><small>{t("environments.accessDescription")}</small></div> : <>
+    {project && !project.available && <div className="catalog-notice" role="alert">{t("environments.projectUnavailable")}</div>}
+    {restoring && <p className="catalog-note" role="status">{t("environments.restoring")}</p>}
+    {!project ? <div className="python-welcome"><span className="python-emblem"><Box size={34} strokeWidth={1.3} /></span><h2>{t("environments.welcome.title")}</h2><p>{t("environments.welcome.description")}</p><Button disabled={!isDesktop || restoring} onClick={() => void select()}><FolderOpen size={16} /> {t("environments.openProject")}</Button><small>{t("environments.accessDescription")}</small></div> : <>
       <div className="project-switcher" role="tablist" aria-label={t("environments.projectsLabel")}>{projects.map(p => <div className={`project-chip ${selected === p.id ? 'selected' : ''}`} key={p.id}><button role="tab" aria-selected={selected === p.id} onClick={() => setSelected(p.id)}><FolderOpen size={15} />{p.name}</button><button className="project-disconnect" aria-label={t("environments.disconnectLabel", { name: p.name })} title={t("environments.disconnectTooltip")} disabled={busy || pending || detaching} onClick={() => void disconnect(p.id)}><X size={14} /></button></div>)}</div>
       <div className="environment-card"><div className="environment-heading"><span className="manager-logo"><Box size={23} /></span><div><h2>{project.name}</h2><p title={project.path}>{project.path}</p></div><span className={`connection-pill ${project.environment ? 'connected' : ''}`}>{project.environment ? <><Check size={12} /> {project.environment}</> : t("environments.noEnvironment")}</span></div>
-        {!project.environment && <div className="environment-create"><div><strong>{t("environments.create.title")}</strong><p>{project.pythonAvailable ? t("environments.create.description") : t("environments.create.missingPython")}</p></div><Button disabled={busy || pending || !project.pythonAvailable} onClick={() => void change('create')}><Plus size={15} /> {t("environments.create.action")}</Button></div>}
+        {project.available && !project.environment && <div className="environment-create"><div><strong>{t("environments.create.title")}</strong><p>{project.pythonAvailable ? t("environments.create.description") : t("environments.create.missingPython")}</p></div><Button disabled={busy || pending || !project.pythonAvailable} onClick={() => void change('create')}><Plus size={15} /> {t("environments.create.action")}</Button></div>}
         {project.environment && <div className="environment-controls"><form onSubmit={e => { e.preventDefault(); void change('install', name.trim()) }}><input aria-label={t("environments.install.nameLabel")} placeholder={t("python.install.namePlaceholder")} maxLength={128} value={name} onChange={e => setName(e.target.value)} /><Button disabled={busy || pending || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name.trim())}><Plus size={14} /> {t("python.install.action")}</Button></form><p>{t("environments.install.scopeDescription")}</p></div>}
       </div>
       {!!project.requirements.length && <div className="requirements-card"><span className="manager-logo"><FileText size={21} /></span><div><strong>{t("environments.requirements.title")}</strong><p>{t("environments.requirements.description")}</p><select aria-label={t("environments.requirements.fileLabel")} value={requirements} onChange={e => setRequirements(e.target.value)}>{project.requirements.map(r => <option key={r}>{r}</option>)}</select></div><Button variant="secondary" disabled={!project.environment || busy || pending || !requirements} onClick={() => void change('requirements')}><ArrowUpRight size={14} /> {t("environments.requirements.install")}</Button></div>}

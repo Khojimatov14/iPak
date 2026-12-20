@@ -1,7 +1,7 @@
 use crate::Preferences;
 use rusqlite::{params, Connection};
 use std::path::Path;
-fn connect(path: &Path) -> Result<Connection, String> {
+pub(crate) fn connect(path: &Path) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }

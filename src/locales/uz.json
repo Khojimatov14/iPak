@@ -96,7 +96,7 @@
   "discover.overview.updates": "Mavjud yangilanişlar",
   "discover.overview.updatesReady": "siz uçun tayyor",
   "discover.results.title": "Siz uçun topildi",
-  "environments.accessDescription": "Loyiha jildlariga faqat siz tanlaganingizdan keyin kiriladi.",
+  "environments.accessDescription": "Tanlangan loyiha jildlari iPak qayta oçilganda ham ulangan holda qoladi. Uziş fayllarni öçirmaydi.",
   "environments.chooseFolder": "Jild tanlaş",
   "environments.create.action": ".venv yaratiş",
   "environments.create.description": "Örnatilgan Python 3 yordamida şu jildda .venv yarating.",
@@ -361,5 +361,7 @@
   "workspace.localTitle": "Qurilmangiz. Boşqaruv öz qölingizda.",
   "workspace.personalDescription": "Barçasi bir joyda",
   "workspace.personalName": "Şaxsiy iş maydoni",
-  "workspace.profileDescription": "Işingizga mos"
+  "workspace.profileDescription": "Işingizga mos",
+  "environments.projectUnavailable": "Loyiha mavjud emas yoki tekşiriş kerak. Jildni tanlaş orqali qayta ulang yoki uzing. Fayllaringiz saqlanadi.",
+  "environments.restoring": "Loyihalar tiklanmoqda…"
 }

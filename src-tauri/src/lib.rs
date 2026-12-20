@@ -160,6 +160,12 @@ async fn select_project(
     .transpose()
 }
 #[tauri::command]
+fn list_projects(
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+) -> Vec<ipak_core::projects::Project> {
+    projects.list()
+}
+#[tauri::command]
 fn get_project(
     projects: tauri::State<'_, ipak_core::projects::Projects>,
     id: String,
@@ -216,6 +222,9 @@ fn close_session(app: &tauri::AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            app.manage(ipak_core::projects::Projects::open(&db_path(
+                app.handle(),
+            )?)?);
             native_menu::install(app)?;
             Ok(())
         })
@@ -223,7 +232,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .manage(ipak_core::projects::Projects::default())
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
@@ -235,6 +243,7 @@ pub fn run() {
             disconnect_project,
             get_global_pip,
             select_project,
+            list_projects,
             get_project,
             get_environment_packages,
             start_environment_change,
