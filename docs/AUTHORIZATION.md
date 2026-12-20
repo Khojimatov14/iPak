@@ -19,7 +19,7 @@ After approval, a narrowly scoped root broker remains connected to this exact
 iPak process. Subsequent APT/MacPorts operations reuse that connection, rather
 than reusing a password or extending sudo timestamps. Permission ends when:
 
-- Settings → **End administrator session** is used;
+- iPak prepares to install an application update and revokes its session;
 - the iPak window/application closes;
 - the owning GUI process crashes or its connection disappears.
 
@@ -61,9 +61,10 @@ operations for the lifetime of its authorized session.
 ## Legacy credentials
 
 The former in-app password flow is retired. Passwords saved by older versions are
-never read or used. **Delete legacy saved password** in Settings only deletes the
-old `io.github.khojimatov14.ipak.administrator` credential entry. Nothing is deleted
-without that explicit action. Production credential APIs can only delete; native
+never read or used. The former credential and session controls are no longer
+shown in Settings. This interface change does not delete saved credentials.
+The internal cleanup API can only delete the old
+`io.github.khojimatov14.ipak.administrator` entry; native
 store test fixtures may write/read a unique dummy entry for cleanup verification.
 
 ## Verification

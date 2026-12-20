@@ -42,7 +42,7 @@ it('does not install or restart when the verified download fails and allows chec
     await act(async () => root.render(createElement(Host)))
     await act(async () => vi.advanceTimersByTimeAsync(2000))
     await act(async () => state.install())
-    expect(state.phase).toBe('error'); expect(install).not.toHaveBeenCalled(); expect(mocks.relaunch).not.toHaveBeenCalled()
+    expect(state.phase).toBe('available'); expect(state.installError).toBe(true); expect(install).not.toHaveBeenCalled(); expect(mocks.relaunch).not.toHaveBeenCalled()
     await act(async () => state.refresh()); expect(state.phase).toBe('current'); expect(close).toHaveBeenCalledOnce()
   } finally { await act(async () => root.unmount()) }
 })

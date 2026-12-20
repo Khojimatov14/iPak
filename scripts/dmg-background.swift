@@ -18,21 +18,8 @@ text("iPak", 44, 366, 30, ink, .semibold)
 text("Your workspace starts here.", 44, 326, 20, ink, .medium)
 text("Drag iPak into Applications to install.", 45, 300, 13, muted)
 // All layout coordinates below share one horizontal centerline, 240px from top.
-// Keep the original 144×144px squares. A 156px icon canvas includes the
-// icons' transparent inset, so their visible artwork fills each square.
+// Icon sizes and centers stay fixed. The background has no cards behind them.
 let centerY: CGFloat = 200 // AppKit origin is bottom-left: 440 - 240.
-for x in [CGFloat(190), CGFloat(530)] {
-    let rect = NSRect(x: x - 72, y: centerY - 72, width: 144, height: 144)
-    NSGraphicsContext.saveGraphicsState()
-    let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.045)
-    shadow.shadowBlurRadius = 12; shadow.shadowOffset = NSSize(width: 0, height: -4); shadow.set()
-    NSColor.white.withAlphaComponent(0.85).setFill()
-    let shape = NSBezierPath(roundedRect: rect, xRadius: 20, yRadius: 20)
-    shape.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    NSColor(calibratedRed: 0.84, green: 0.81, blue: 0.89, alpha: 1).setStroke()
-    shape.lineWidth = 1; shape.stroke()
-}
 let arrow = NSBezierPath()
 arrow.move(to: NSPoint(x: 324, y: centerY)); arrow.line(to: NSPoint(x: 396, y: centerY))
 arrow.move(to: NSPoint(x: 385, y: centerY + 10)); arrow.line(to: NSPoint(x: 396, y: centerY)); arrow.line(to: NSPoint(x: 385, y: centerY - 10))

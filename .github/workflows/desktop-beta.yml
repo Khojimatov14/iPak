@@ -63,6 +63,8 @@ jobs:
       - run: node scripts/validate-beta.mjs
       - run: node --test scripts/beta-assets.test.mjs
       - run: node --test scripts/update-manifest.test.mjs
+      - run: node --test scripts/dmg-unmount.test.mjs
+        if: runner.os == 'macOS'
       - run: pnpm install --frozen-lockfile
       - run: cargo fmt --all -- --check
       - run: cargo test -p ipak-core --locked

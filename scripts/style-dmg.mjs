@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { resilientDmgScript } from './dmg-unmount.mjs'
 const target=process.argv[2]
 if (process.platform!=='darwin' || !['x86_64-apple-darwin','aarch64-apple-darwin'].includes(target)) throw Error('Expected a macOS target')
 const root=process.cwd()
@@ -12,7 +13,10 @@ const dmgs=fs.readdirSync(path.join(bundle,'dmg')).filter(name=>name.endsWith('.
 if(dmgs.length!==1)throw Error('Expected one Tauri DMG')
 const layout=config.bundle.macOS.dmg
 const output='iPak-styled.dmg'
-execFileSync('bash',[path.join(bundle,'dmg/bundle_dmg.sh'),
+const upstream=fs.readFileSync(path.join(bundle,'dmg/bundle_dmg.sh'),'utf8')
+const script=path.join(bundle,'dmg/bundle_dmg-resilient.sh')
+fs.writeFileSync(script,resilientDmgScript(upstream),{mode:0o700})
+execFileSync('bash',[script,
  '--volname','iPak','--volicon',path.join(root,'src-tauri/icons/icon.icns'),
  '--background',path.join(root,'src-tauri',layout.background),
  '--icon-size','156','--text-size','13',

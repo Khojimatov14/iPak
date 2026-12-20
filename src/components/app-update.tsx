@@ -6,23 +6,14 @@ import type { useAppUpdate } from '../hooks/use-app-update'
 
 export function AppUpdate({ update, packageBusy }: { update: ReturnType<typeof useAppUpdate>; packageBusy: boolean }) {
   useTranslation()
-  if (!isDesktop) return null
-  const { phase, version, percent } = update
-  const status = phase === 'available' ? t('appUpdate.available', { version })
-    : phase === 'downloading' ? t('appUpdate.downloading')
-    : phase === 'installing' ? t('appUpdate.installing')
-    : phase === 'restart' ? t('appUpdate.restartReady')
-    : phase === 'managed' ? t('appUpdate.managed')
-    : phase === 'error' ? t('appUpdate.error')
-    : phase === 'checking' ? t('appUpdate.checking')
-    : phase === 'current' ? t('appUpdate.current') : t('appUpdate.title')
-  return <section className={`app-update ${update.active ? 'is-active' : ''}`} aria-label={t('appUpdate.title')}>
-    <div className="app-update-heading"><ArrowDownToLine size={16} /><strong>iPak</strong>
-      {phase === 'available' ? <button disabled={packageBusy} onClick={() => void update.install()}>{t('appUpdate.install')}</button>
-        : phase === 'restart' ? <button onClick={() => void update.restart()}>{t('appUpdate.restart')}</button>
-        : !update.active && <button disabled={phase === 'checking'} onClick={() => void update.refresh()} aria-label={t('appUpdate.check')}><RefreshCw size={14} className={phase === 'checking' ? 'spin' : ''} /></button>}
-    </div><p role="status">{status}{phase === 'downloading' && percent !== null ? ` · ${percent}%` : ''}</p>
-    {phase === 'available' && packageBusy && <small>{t('appUpdate.wait')}</small>}
-    {update.active && <div className="app-update-track" role="progressbar" aria-label={status} aria-valuemin={0} aria-valuemax={100} aria-valuenow={phase === 'downloading' && percent !== null ? percent : undefined}><span style={{ width: percent !== null && phase === 'downloading' ? `${percent}%` : undefined }} /></div>}
-  </section>
+  if (!isDesktop || !['available', 'downloading', 'installing', 'restart'].includes(update.phase)) return null
+  const { phase, percent } = update
+  const label = phase === 'available' ? t('appUpdate.installApp')
+    : phase === 'restart' ? t('appUpdate.restartApp') : t('appUpdate.updatingApp')
+  return <button type="button" className="app-update-button" disabled={packageBusy || phase === 'downloading' || phase === 'installing'}
+    title={packageBusy ? t('appUpdate.wait') : update.installError ? t('appUpdate.retryHint') : t('appUpdate.available', { version: update.version })}
+    onClick={() => void (phase === 'restart' ? update.restart() : update.install())}>
+    {update.active ? <RefreshCw size={16} className={phase !== 'restart' ? 'spin' : ''} /> : <ArrowDownToLine size={16} />}
+    <span>{label}{phase === 'downloading' && percent !== null ? ` · ${percent}%` : ''}</span>
+  </button>
 }

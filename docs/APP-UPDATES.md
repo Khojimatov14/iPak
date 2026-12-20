@@ -2,7 +2,7 @@
 
 iPak uses the official Tauri 2 updater, its mandatory signature verification and HTTPS. This signing key is separate from Apple's Developer ID and does not remove macOS Gatekeeper warnings.
 
-The application checks once after startup. The sidebar also offers a manual check, an Update action, download progress, and restart. Installation is blocked while a package operation is active. Downloads are verified by the updater before installation. Failed checks are shown as errors, never as “up to date”. A failed restart can be retried without downloading again.
+The application checks once after startup without displaying a checking/status card. The native iPak menu also offers Settings and Check for Updates; manual checks give a short status notification. Only a reported new version reveals the top-right Update iPak action. No update, an unsupported installation or a failed background check leaves the header quiet; a failed check is never labeled “up to date”. The button shows download progress and restart when needed. Installation is blocked while a package operation is active. Downloads are verified by the updater before installation. A failed user-initiated update leaves its action available to retry, and a failed restart can be retried without downloading again.
 
 ## Distribution
 
@@ -29,7 +29,15 @@ The bundle has no `licenseFile` installer prompt. MIT metadata and the bundled L
 
 The PNG background is generated from `scripts/dmg-background.swift` using AppKit. DMG icon positions and the 720×440 window are defined in tauri.conf.json. `TAURI_BUNDLER_DMG_IGNORE_CI=true` is required in macOS release builds because normal CI mode skips the Finder layout and background. A layout failure should be fixed rather than silently publishing a plain DMG.
 
-`node scripts/style-dmg.mjs <macOS-target>` reapplies this layout using Tauri's generated create-dmg tool with explicit 156px icon canvases (approximately 144px visible artwork) and 13px labels. The beta workflow runs it before checksumming. For a local DMG build, run it after `pnpm tauri build --target <macOS-target> --bundles app,dmg`. The 144×144px cards, arrow and icon positions share a centerline 240px from the top. `--preview` on the Swift generator renders a separate alignment proof with icons; those icons are never painted into the shipping background.
+`node scripts/style-dmg.mjs <macOS-target>` reapplies this layout using Tauri's generated create-dmg tool with explicit 156px icon canvases (approximately 144px visible artwork) and 13px labels. The beta workflow runs it before checksumming. For a local DMG build, run it after `pnpm tauri build --target <macOS-target> --bundles app,dmg`. The background has no white cards behind the icons. The arrow and icon positions share a centerline 240px from the top. `--preview` on the Swift generator renders a separate alignment proof with icons; those icons are never painted into the shipping background.
+
+If macOS reports `Resource busy` while unmounting the styled installer image,
+`scripts/dmg-unmount.mjs` gives create-dmg five attempts instead of three. The
+first four use ordinary detach; only the final attempt uses force-detach on the
+same temporary device that create-dmg mounted. Other error codes still fail
+immediately, and a failed final detach still fails the build. No other mounted
+volumes are enumerated or detached. An unfamiliar upstream helper is rejected
+for review rather than patched silently.
 
 Regenerate the artwork on macOS with:
 

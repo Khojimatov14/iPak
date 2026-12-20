@@ -1,4 +1,14 @@
 use tauri::Manager;
+mod manager_links;
+mod native_menu;
+#[tauri::command]
+fn open_manager_install(app: tauri::AppHandle, manager: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = manager_links::install_url(&manager)?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| "Could not open manager installation page".into())
+}
 #[tauri::command]
 fn app_update_supported() -> bool {
     // Distribution packages are updated by their owning package manager.
@@ -37,12 +47,17 @@ fn open_translation_guide(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|_| "Could not open translation guide".into())
 }
 #[tauri::command]
-fn set_ui_language(engine: tauri::State<'_, ipak_core::operations::Engine>, language: String) {
+fn set_ui_language(
+    app: tauri::AppHandle,
+    engine: tauri::State<'_, ipak_core::operations::Engine>,
+    language: String,
+) {
     engine.set_language(if ipak_core::localization::supported(&language) {
         &language
     } else {
         "en"
     });
+    native_menu::set_language(&app, &engine.language());
 }
 #[tauri::command]
 async fn get_dashboard() -> Result<ipak_core::Dashboard, String> {
@@ -200,6 +215,10 @@ fn close_session(app: &tauri::AppHandle) {
 }
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            native_menu::install(app)?;
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -208,6 +227,7 @@ pub fn run() {
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
         .invoke_handler(tauri::generate_handler![
+            open_manager_install,
             app_update_supported,
             open_sponsor_page,
             open_translation_guide,
