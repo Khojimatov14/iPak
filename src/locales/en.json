@@ -96,7 +96,7 @@
   "discover.overview.updates": "Available updates",
   "discover.overview.updatesReady": "ready when you are",
   "discover.results.title": "Found for your flow",
-  "environments.accessDescription": "Project folders are accessible only after you choose them.",
+  "environments.accessDescription": "Chosen project folders stay connected after you reopen iPak. Disconnecting keeps your files.",
   "environments.chooseFolder": "Choose folder",
   "environments.create.action": "Create .venv",
   "environments.create.description": "Create .venv in this folder with your installed Python 3.",
@@ -361,5 +361,7 @@
   "workspace.localTitle": "Your machine. Your control.",
   "workspace.personalDescription": "Everything in one place",
   "workspace.personalName": "Personal workspace",
-  "workspace.profileDescription": "Made for your flow"
+  "workspace.profileDescription": "Made for your flow",
+  "environments.projectUnavailable": "This project is unavailable or needs attention. Reconnect it using Choose folder, or disconnect it. Your files are kept.",
+  "environments.restoring": "Restoring your projects…"
 }

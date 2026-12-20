@@ -16,6 +16,7 @@ use tokio::{
 pub struct Projects(
     Mutex<HashMap<String, PathBuf>>,
     std::sync::atomic::AtomicU64,
+    Option<PathBuf>,
 );
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +27,7 @@ pub struct Project {
     pub environment: Option<String>,
     pub requirements: Vec<String>,
     pub python_available: bool,
+    pub available: bool,
 }
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Package {
@@ -114,23 +116,99 @@ fn confined_file(root: &Path, path: &Path) -> Result<PathBuf, String> {
     Ok(p)
 }
 impl Projects {
+    /// Restore only paths previously granted by the native folder picker.
+    /// The registry lives in iPak's database, never inside a project.
+    pub fn open(database: &Path) -> Result<Self, String> {
+        let db = Self::database(database)?;
+        let mut statement = db
+            .prepare("SELECT id, path FROM connected_projects ORDER BY id")
+            .map_err(|e| e.to_string())?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, u64>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(|e| e.to_string())?;
+        let mut paths = HashMap::new();
+        for row in rows {
+            let (id, path) = row.map_err(|e| e.to_string())?;
+            paths.insert(format!("project-{id}"), PathBuf::from(path));
+        }
+        Ok(Self(
+            Mutex::new(paths),
+            Default::default(),
+            Some(database.into()),
+        ))
+    }
+    fn database(path: &Path) -> Result<rusqlite::Connection, String> {
+        let db = crate::store::connect(path)?;
+        db.execute_batch("CREATE TABLE IF NOT EXISTS connected_projects (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE);").map_err(|e| e.to_string())?;
+        Ok(db)
+    }
+    pub fn list(&self) -> Vec<Project> {
+        let mut paths: Vec<_> = self
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(id, root)| (id.clone(), root.clone()))
+            .collect();
+        paths.sort_by_key(|(id, _)| {
+            id.strip_prefix("project-")
+                .and_then(|n| n.parse::<u64>().ok())
+                .unwrap_or(0)
+        });
+        paths
+            .into_iter()
+            .map(|(id, root)| {
+                self.describe(&id).unwrap_or_else(|_| Project {
+                    id,
+                    name: root
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                    path: root.to_string_lossy().into_owned(),
+                    environment: None,
+                    requirements: vec![],
+                    python_available: false,
+                    available: false,
+                })
+            })
+            .collect()
+    }
     pub fn select(&self, path: PathBuf) -> Result<Project, String> {
         let root = dunce::canonicalize(path).map_err(|e| e.to_string())?;
         if !root.is_dir() {
             return Err("Choose a project folder.".into());
         }
+        // Validate before persisting a grant; malformed environments do not create hidden entries.
+        environment(&root)?;
         let mut paths = self.0.lock().unwrap();
-        let id = paths
-            .iter()
-            .find(|(_, p)| **p == root)
-            .map(|(id, _)| id.clone())
-            .unwrap_or_else(|| {
-                format!(
-                    "project-{}",
-                    self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+        let id = if let Some((id, _)) = paths.iter().find(|(_, p)| **p == root) {
+            id.clone()
+        } else if let Some(database) = &self.2 {
+            let path = root.to_str().ok_or("Project path is not valid Unicode.")?;
+            let db = Self::database(database)?;
+            db.execute(
+                "INSERT INTO connected_projects(path) VALUES (?1) ON CONFLICT(path) DO NOTHING",
+                [path],
+            )
+            .map_err(|e| e.to_string())?;
+            let id: u64 = db
+                .query_row(
+                    "SELECT id FROM connected_projects WHERE path=?1",
+                    [path],
+                    |row| row.get(0),
                 )
-            });
-        paths.insert(id.clone(), root.clone());
+                .map_err(|e| e.to_string())?;
+            format!("project-{id}")
+        } else {
+            format!(
+                "project-{}",
+                self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+            )
+        };
+        paths.insert(id.clone(), root);
         drop(paths);
         self.describe(&id)
     }
@@ -143,20 +221,38 @@ impl Projects {
                 "Finish or cancel the current operation before disconnecting a project.".into(),
             );
         }
-        self.0
-            .lock()
-            .unwrap()
-            .remove(id)
-            .ok_or("Project is no longer connected.")?;
+        let mut paths = self.0.lock().unwrap();
+        if !paths.contains_key(id) {
+            return Err("Project is no longer connected.".into());
+        }
+        if let Some(database) = &self.2 {
+            let number = id
+                .strip_prefix("project-")
+                .ok_or("Invalid project identifier.")?;
+            // Delete only the registry row. Never remove a directory or project file.
+            Self::database(database)?
+                .execute("DELETE FROM connected_projects WHERE id=?1", [number])
+                .map_err(|e| e.to_string())?;
+        }
+        paths.remove(id);
         Ok(())
     }
     fn root(&self, id: &str) -> Result<PathBuf, String> {
-        self.0
+        let root = self
+            .0
             .lock()
             .unwrap()
             .get(id)
             .cloned()
-            .ok_or("Select this project using the folder picker first.".into())
+            .ok_or("Select this project using the folder picker first.")?;
+        let current = dunce::canonicalize(&root)
+            .map_err(|_| "Project folder is unavailable. Choose it again if it was moved.")?;
+        if !current.is_dir() || current != root {
+            return Err(
+                "Project folder has changed. Select it using the folder picker again.".into(),
+            );
+        }
+        Ok(root)
     }
     pub fn describe(&self, id: &str) -> Result<Project, String> {
         let root = self.root(id)?;
@@ -172,6 +268,7 @@ impl Projects {
             environment: env.map(|p| p.file_name().unwrap().to_string_lossy().into_owned()),
             requirements: requirements(&root),
             python_available: system_python().is_some(),
+            available: true,
         })
     }
     pub async fn inventory(&self, id: &str) -> Result<Inventory, String> {
@@ -616,5 +713,147 @@ mod disconnect_and_batch_tests {
                 .len(),
             1
         );
+    }
+}
+
+#[cfg(test)]
+mod persistence_tests {
+    use super::*;
+
+    fn fixture(root: &Path) {
+        std::fs::create_dir(root.join(".venv")).unwrap();
+        std::fs::write(root.join(".venv/pyvenv.cfg"), "home = fixture\n").unwrap();
+        std::fs::write(root.join("requirements.txt"), "requests==2.0\n").unwrap();
+        std::fs::write(root.join("main.py"), "# user-owned source\n").unwrap();
+    }
+    fn contents(root: &Path) -> Vec<Vec<u8>> {
+        [".venv/pyvenv.cfg", "requirements.txt", "main.py"]
+            .iter()
+            .map(|p| std::fs::read(root.join(p)).unwrap())
+            .collect()
+    }
+    #[test]
+    fn connections_survive_restart_without_touching_files_or_preferences() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        fixture(project.path());
+        let before = contents(project.path());
+        let database = data.path().join("ipak.sqlite");
+        let preferences = crate::Preferences {
+            theme: "light".into(),
+            compact: true,
+            reduce_motion: true,
+            language: "uz".into(),
+        };
+        crate::store::save(&database, &preferences).unwrap();
+        let projects = Projects::open(&database).unwrap();
+        let selected = projects.select(project.path().into()).unwrap();
+        assert_eq!(
+            projects.select(project.path().into()).unwrap().id,
+            selected.id
+        );
+        drop(projects);
+        let restored = Projects::open(&database).unwrap();
+        let list = restored.list();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].id, selected.id);
+        assert!(list[0].available);
+        assert_eq!(list[0].environment.as_deref(), Some(".venv"));
+        assert_eq!(list[0].requirements, ["requirements.txt"]);
+        assert_eq!(contents(project.path()), before);
+        assert_eq!(
+            serde_json::to_value(crate::store::load(&database).unwrap()).unwrap(),
+            serde_json::to_value(preferences).unwrap()
+        );
+    }
+    #[test]
+    fn disconnect_is_permanent_but_never_removes_project_files() {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        fixture(project.path());
+        let before = contents(project.path());
+        let database = data.path().join("ipak.sqlite");
+        let service = Projects::open(&database).unwrap();
+        let selected = service.select(project.path().into()).unwrap();
+        service
+            .disconnect(&selected.id, &Engine::default())
+            .unwrap();
+        drop(service);
+        let restored = Projects::open(&database).unwrap();
+        assert!(restored.list().is_empty());
+        assert!(restored.describe(&selected.id).is_err());
+        let next = restored.select(project.path().into()).unwrap();
+        assert_ne!(next.id, selected.id);
+        assert_eq!(contents(project.path()), before);
+    }
+    #[test]
+    fn missing_project_stays_visible_and_cannot_launch_operations() {
+        let data = tempfile::tempdir().unwrap();
+        let root = data.path().join("project");
+        let moved = data.path().join("moved");
+        std::fs::create_dir(&root).unwrap();
+        fixture(&root);
+        let before = contents(&root);
+        let database = data.path().join("ipak.sqlite");
+        let service = Projects::open(&database).unwrap();
+        let selected = service.select(root.clone()).unwrap();
+        drop(service);
+        std::fs::rename(&root, &moved).unwrap();
+        let restored = Projects::open(&database).unwrap();
+        assert_eq!(restored.list().len(), 1);
+        assert!(!restored.list()[0].available);
+        let engine = Engine::default();
+        assert!(restored
+            .start(
+                &engine,
+                Change {
+                    project: selected.id.clone(),
+                    action: "create".into(),
+                    package: None,
+                    requirements: None,
+                    packages: vec![]
+                }
+            )
+            .is_err());
+        assert!(engine.snapshot().is_none());
+        std::fs::rename(&moved, &root).unwrap();
+        assert!(restored.list()[0].available);
+        restored.disconnect(&selected.id, &engine).unwrap();
+        assert_eq!(contents(&root), before);
+    }
+    #[cfg(unix)]
+    #[test]
+    fn restored_project_cannot_be_redirected_to_another_folder() {
+        let data = tempfile::tempdir().unwrap();
+        let root = data.path().join("project");
+        let moved = data.path().join("original");
+        let external = tempfile::tempdir().unwrap();
+        std::fs::create_dir(&root).unwrap();
+        let database = data.path().join("ipak.sqlite");
+        let service = Projects::open(&database).unwrap();
+        let selected = service.select(root.clone()).unwrap();
+        drop(service);
+        std::fs::rename(&root, &moved).unwrap();
+        std::os::unix::fs::symlink(external.path(), &root).unwrap();
+        let restored = Projects::open(&database).unwrap();
+        assert!(!restored.list()[0].available);
+        assert!(restored.root(&selected.id).is_err());
+    }
+    #[test]
+    fn failed_database_writes_do_not_change_connected_projects() {
+        let data = tempfile::tempdir().unwrap();
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        let database = data.path().join("ipak.sqlite");
+        let service = Projects::open(&database).unwrap();
+        let selected = service.select(first.path().into()).unwrap();
+        let db = Projects::database(&database).unwrap();
+        db.execute_batch("CREATE TRIGGER reject_insert BEFORE INSERT ON connected_projects BEGIN SELECT RAISE(ABORT, 'fixture'); END; CREATE TRIGGER reject_delete BEFORE DELETE ON connected_projects BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
+        assert!(service.select(second.path().into()).is_err());
+        assert!(service
+            .disconnect(&selected.id, &Engine::default())
+            .is_err());
+        assert_eq!(service.list().len(), 1);
+        assert_eq!(Projects::open(&database).unwrap().list()[0].id, selected.id);
     }
 }
