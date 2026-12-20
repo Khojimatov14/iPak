@@ -88,12 +88,14 @@ test('Discover pages contain twelve tools and reset after searching', async ({ p
   await expect(page.getByRole('button', { name: 'Package page 1', exact: true })).toHaveAttribute('aria-current', 'page')
 })
 
-test('sidebar icon frames stay square beside long labels', async ({ page }) => {
+test('brand icon stays square and the removed workspace switch stays absent', async ({ page }) => {
   await page.goto('/')
+  await expect(page.locator('.workspace-switch')).toHaveCount(0)
+  await expect(page.locator('.brand .logo-symbol')).toBeVisible()
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 960 })
-    const icons = await page.locator('.brand .logo-symbol, .workspace-switch .workspace-avatar').evaluateAll(nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return { width: r.width, height: r.height } }))
-    expect(icons).toHaveLength(2)
+    const icons = await page.locator('.brand .logo-symbol').evaluateAll(nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return { width: r.width, height: r.height } }))
+    expect(icons).toHaveLength(1)
     for (const icon of icons) { expect(Math.abs(icon.width - icon.height)).toBeLessThanOrEqual(1); expect(icon.width).toBeGreaterThanOrEqual(30) }
   }
 })
