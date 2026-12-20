@@ -1,3 +1,4 @@
+import { workspaceStorage } from '../lib/workspace-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
@@ -46,13 +47,14 @@ export function useAppUpdate(packageBusy: boolean) {
         }
       }, { timeout: 120000 })
       updatePhase('installing')
+      if (!await workspaceStorage.flush()) throw Error('Save your workspace before updating')
       await update.current.install()
       updatePhase('restart')
       // Windows NSIS restarts the app itself; macOS/AppImage need relaunch.
       try { await relaunch() } catch { updatePhase('restart') }
     } catch { setInstallError(true); updatePhase('available') } finally { lock.current = false }
   }
-  const restart = async () => { try { await relaunch() } catch { updatePhase('restart') } }
+  const restart = async () => { try { if (!await workspaceStorage.flush()) throw Error('Workspace save pending'); await relaunch() } catch { updatePhase('restart') } }
   useEffect(() => {
     alive.current = true
     const timer = setTimeout(() => void refresh(), 2000)

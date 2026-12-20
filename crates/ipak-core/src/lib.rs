@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-use tokio::{process::Command, time::timeout};
+use tokio::time::timeout;
 
 pub mod admin_session;
 pub mod authorization;
@@ -14,8 +14,10 @@ pub mod localization;
 pub mod manager_updates;
 pub mod operations;
 pub mod pip;
+mod process;
 pub mod projects;
 pub mod store;
+pub mod workspace_store;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -157,7 +159,7 @@ fn resolve(binary: &str) -> Option<PathBuf> {
     paths.into_iter().find(|p| p.is_absolute() && p.is_file())
 }
 async fn output(path: &Path, args: &[&str]) -> Result<String, String> {
-    let mut cmd = Command::new(path);
+    let mut cmd = process::command(path);
     cmd.args(args)
         .kill_on_drop(true)
         .env("HOMEBREW_NO_AUTO_UPDATE", "1")

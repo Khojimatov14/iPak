@@ -3,7 +3,7 @@
     "name": "Özbekça",
     "direction": "ltr"
   },
-  "activity.description": "Uşbu seansdagi paket amallari tarixi.",
+  "activity.description": "Paketlarga kiritilgan sönggi özgarişlar tarixi.",
   "activity.empty.description": "Paketlarga oid amallaringiz şu yerda körinadi.",
   "activity.empty.title": "Hozirça amallar yöq",
   "activity.eyebrow": "AMALLAR TARIXI",
@@ -189,7 +189,7 @@
   "native.menu.settings": "Sozlamalar…",
   "native.projectPicker.title": "Python loyihasini tanlang",
   "navigation.activity": "Faoliyat",
-  "navigation.discover": "Kaşf etiş",
+  "navigation.discover": "Katalog",
   "navigation.environments": "Muhitlar",
   "navigation.homeLabel": "iPak boş sahifasi",
   "navigation.installed": "Örnatilgan",
@@ -322,7 +322,7 @@
   "settings.eyebrow": "ÖZINGIZGA MOSLANG",
   "settings.feedback.description": "GitHub formasi brauzerda oçiladi. Jurnallar avtomatik yuborilmaydi.",
   "settings.feedback.report": "Muammo haqida xabar beriş",
-  "settings.feedback.title": "Beta haqidagi fikrlar",
+  "settings.feedback.title": "Fikr va takliflar",
   "settings.language.contribute": "Öz tilingizni qöşing",
   "settings.language.description": "Tilni tanlang. Özgariş darhol qöllanadi.",
   "settings.language.label": "Til",
@@ -363,5 +363,11 @@
   "workspace.personalName": "Şaxsiy iş maydoni",
   "workspace.profileDescription": "Işingizga mos",
   "environments.projectUnavailable": "Loyiha mavjud emas yoki tekşiriş kerak. Jildni tanlaş orqali qayta ulang yoki uzing. Fayllaringiz saqlanadi.",
-  "environments.restoring": "Loyihalar tiklanmoqda…"
+  "environments.restoring": "Loyihalar tiklanmoqda…",
+  "pagination.activityLabel": "Faoliyat sahifalari",
+  "activity.paginationRange": "{{count}} ta harakatdan {{start}}–{{end}}",
+  "pagination.activityPageLabel": "Faoliyatning {{page}}-sahifasi",
+  "storage.opening": "Saqlangan iş muhiti oçilmoqda…",
+  "storage.openFailed": "Saqlangan iş muhiti oçilmadi. Ma’lumotlarni saqlaş uçun qayta urinib köring.",
+  "storage.saveFailed": "Sönggi özgarişlar saqlanmadi. iPak’ni yopişdan oldin qayta urinib köring."
 }

@@ -10,7 +10,7 @@ React workspace → typed Tauri invoke bridge → ipak-core → manager adapter
 - `src/lib/bridge.ts`: one typed boundary; browser design preview is explicit.
 - `src-tauri/`: native Tauri 2 shell and a deliberately small command surface.
 - `crates/ipak-core/`: platform discovery, inventory parsing, fixed argument plans,
-  serialized native operation execution, streamed logs and SQLite preferences.
+  serialized native operation execution, streamed logs and local SQLite state.
 
 The webview cannot submit arbitrary executable paths or shell scripts. Mutation
 requests contain only manager, package, action. Native state owns concurrency,
@@ -23,8 +23,10 @@ other distributions can open the app but require future package-manager adapters
 
 A browser preview uses clearly labeled sample workspace data and localStorage.
 The desktop uses actual scans and SQLite. Update availability is not fabricated;
-the update page explicitly uses installed inventory and requests a per-package update. Activity is current-session UI
-history, not a durable operation/audit database yet.
+the update page uses live verification alongside cached display snapshots.
+Package cache, Activity summaries and pinned metadata use SQLite, alongside
+preferences and connected-project grants. Activity is a bounded convenience history,
+not an audit log. See [package snapshots](PACKAGE-SNAPSHOTS.md).
 
 No cloud API or cloud database is included. FastAPI/PostgreSQL can be reconsidered
 after a useful, verified local product exists.

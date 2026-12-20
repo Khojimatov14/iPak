@@ -1,9 +1,10 @@
+import { parseReleaseVersion } from './release-version.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export function createUpdateManifest(version, directory, date = new Date().toISOString()) {
-  if (!/^\d+\.\d+\.\d+-beta\.\d+$/.test(version)) throw Error('Invalid beta version')
+  parseReleaseVersion(version)
   const platforms = {}
   for (const [target, suffix] of Object.entries({ 'darwin-x86_64': 'macos-intel.app.tar.gz', 'darwin-aarch64': 'macos-apple-silicon.app.tar.gz', 'windows-x86_64': 'windows-x64.exe', 'linux-x86_64': 'linux-x64.AppImage' })) {
     const name = `iPak_${version}_${suffix}`

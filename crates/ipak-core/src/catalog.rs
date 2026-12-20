@@ -7,7 +7,7 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
-use tokio::{process::Command, sync::Semaphore, time::timeout};
+use tokio::{sync::Semaphore, time::timeout};
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Package {
@@ -186,7 +186,7 @@ fn package(
 }
 async fn read(path: &Path, args: &[String]) -> Result<String, String> {
     use tokio::io::AsyncReadExt;
-    let mut child = Command::new(path)
+    let mut child = crate::process::command(path)
         .args(args)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())

@@ -9,7 +9,6 @@ use std::{
 };
 use tokio::{
     io::AsyncReadExt,
-    process::Command,
     sync::{mpsc, watch},
     time::{timeout, Duration},
 };
@@ -427,7 +426,7 @@ impl Engine {
             return;
         }
         let mut cancel = cancel;
-        let mut cmd = Command::new(&executable);
+        let mut cmd = crate::process::command(&executable);
         if request.manager == "pip" {
             for (key, _) in std::env::vars_os() {
                 if key.to_string_lossy().starts_with("PIP_")
@@ -551,7 +550,7 @@ async fn stop_tree(pid: Option<u32>, force: bool) {
     #[cfg(windows)]
     {
         let _ = force;
-        let _ = Command::new("taskkill.exe")
+        let _ = crate::process::command("taskkill.exe")
             .args(["/PID", &pid.to_string(), "/T", "/F"])
             .output()
             .await;

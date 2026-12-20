@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "iPak",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0",
   "identifier": "io.github.khojimatov14.ipak",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -75,7 +75,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM1ODAxMDA4OTA3MUYwMUIKUldRYjhIR1FDQkNBeGZFZzkxK2V4MDFKYVJURlBxV1JPK2ZOZlBRci9jbjlzMU9IKzN1M2M4ekwK",
       "endpoints": [
-        "https://raw.githubusercontent.com/Khojimatov14/iPak/update-feed/beta.json"
+        "https://raw.githubusercontent.com/Khojimatov14/iPak/update-feed/stable.json"
       ],
       "windows": {
         "installMode": "passive"

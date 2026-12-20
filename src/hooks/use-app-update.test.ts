@@ -3,7 +3,8 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppUpdate } from './use-app-update'
-const mocks = vi.hoisted(() => ({ check: vi.fn(), relaunch: vi.fn(), revoke: vi.fn(), supported: vi.fn(async () => true) }))
+const mocks = vi.hoisted(() => ({ check: vi.fn(), relaunch: vi.fn(), revoke: vi.fn(), supported: vi.fn(async () => true), flush: vi.fn(async () => true) }))
+vi.mock('../lib/workspace-storage', () => ({ workspaceStorage: { flush: mocks.flush } }))
 vi.mock('@tauri-apps/plugin-updater', () => ({ check: mocks.check }))
 vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: mocks.relaunch }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.supported }))
@@ -56,5 +57,21 @@ it('leaves distribution packages under their package manager instead of offering
     await act(async () => root.render(createElement(Host)))
     await act(async () => vi.advanceTimersByTimeAsync(2000))
     expect(state.phase).toBe('managed'); expect(mocks.check).not.toHaveBeenCalled()
+  } finally { await act(async () => root.unmount()) }
+})
+it('keeps the current app running if pending SQLite writes cannot be saved before installation', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); vi.useFakeTimers()
+  const install = vi.fn(async () => {}); const close = vi.fn(async () => {})
+  mocks.check.mockResolvedValue({ version: '0.1.0-beta.4', download: vi.fn(async () => {}), install, close })
+  mocks.flush.mockResolvedValueOnce(false)
+  let state!: ReturnType<typeof useAppUpdate>
+  function Host() { state = useAppUpdate(false); return null }
+  const root = createRoot(document.createElement('div'))
+  try {
+    await act(async () => root.render(createElement(Host)))
+    await act(async () => vi.advanceTimersByTimeAsync(2000))
+    await act(async () => state.install())
+    expect(state.phase).toBe('available'); expect(state.installError).toBe(true)
+    expect(install).not.toHaveBeenCalled(); expect(mocks.relaunch).not.toHaveBeenCalled()
   } finally { await act(async () => root.unmount()) }
 })

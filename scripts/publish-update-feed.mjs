@@ -1,12 +1,15 @@
+import { parseReleaseVersion, compareReleaseVersions } from './release-version.mjs'
 import { execFileSync } from 'node:child_process'
 const repository = 'Khojimatov14/iPak'
 const tag = process.env.RELEASE_TAG
-if (!/^desktop-v\d+\.\d+\.\d+-beta\.\d+$/.test(tag || '')) throw Error('Expected desktop beta tag')
+if (!tag?.startsWith('desktop-v')) throw Error('Expected desktop release tag')
+const version = tag.slice('desktop-v'.length)
+const stable = parseReleaseVersion(version).beta === null
 function api(route, method='GET', value) {
   return JSON.parse(execFileSync('gh', ['api', `repos/${repository}/${route}`, '--method', method, ...(value ? ['--input','-'] : [])], { input: value ? JSON.stringify(value) : undefined, encoding:'utf8' }))
 }
 const release = api(`releases/tags/${tag}`)
-if (release.draft || !release.prerelease) throw Error('Only published beta releases may update this channel')
+if (release.draft || release.prerelease === stable) throw Error('Expected a published release with matching prerelease status')
 const asset = release.assets.find(item => item.name === 'latest.json')
 if (!asset) throw Error('Missing update manifest')
 const response = await fetch(asset.browser_download_url)
@@ -23,15 +26,21 @@ try { branch = api('git/ref/heads/update-feed') } catch {
   const main = api('git/ref/heads/main')
   branch = api('git/refs','POST',{ref:'refs/heads/update-feed',sha:main.object.sha})
 }
-let previous
-try { previous = api('contents/beta.json?ref=update-feed') } catch { /* First published updater release. */ }
-if (previous) {
-  const existing = JSON.parse(Buffer.from(previous.content,'base64').toString('utf8'))
-  const sequence = value => value.match(/^(\d+)\.(\d+)\.(\d+)-beta\.(\d+)$/)?.slice(1).map(Number)
-  const before=sequence(existing.version), after=sequence(manifest.version)
-  if (!before || !after) throw Error('Invalid channel version')
-  const difference=after.map((value,index)=>value-before[index]).find(value=>value!==0)
-  if (difference !== undefined && difference < 0) throw Error('Refusing to downgrade update channel')
+// Keep the legacy feed available so beta.2/beta.3 users can upgrade to stable.
+const feeds = stable ? ['stable.json', 'beta.json'] : ['beta.json']
+const updates = feeds.map(file => {
+  let previous
+  try { previous = api(`contents/${file}?ref=update-feed`) } catch (error) {
+    // Only a genuinely missing file is safe to create; other API errors must fail.
+    if (!String(error.stderr || error.message).includes('404')) throw error
+  }
+  if (previous) {
+    const existing = JSON.parse(Buffer.from(previous.content,'base64').toString('utf8'))
+    if (compareReleaseVersions(manifest.version, existing.version) < 0) throw Error('Refusing to downgrade update channel')
+  }
+  return { file, previous }
+})
+for (const { file, previous } of updates) {
+  api(`contents/${file}`,'PUT',{message:`Publish iPak ${manifest.version} update`,branch:'update-feed',sha:previous?.sha,content:Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64')})
 }
-api('contents/beta.json','PUT',{message:`Publish iPak ${manifest.version} beta update`,branch:'update-feed',sha:previous?.sha,content:Buffer.from(JSON.stringify(manifest,null,2)+'\n').toString('base64')})
-console.log(`Published verified release metadata for ${tag} to the beta update feed`)
+console.log(`Published verified release metadata for ${tag} to ${feeds.join(', ')}`)

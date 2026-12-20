@@ -76,7 +76,7 @@ pnpm tauri build
 ```
 
 Development builds use ad-hoc signing on macOS. Public distribution will require
-platform signing/notarization. The beta installer pipeline is documented below.
+platform signing/notarization. The installer pipeline is documented below.
 
 See [operations](docs/OPERATIONS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md),
 and [validation](docs/VALIDATION.md).
@@ -107,20 +107,20 @@ Manager release checks (including global pip) start once when iPak opens. The re
 
 Discover offers a broader selection of common tools from each supported manager's real catalog. Results, searches and pinned filters are paginated locally in groups of 12; changing a search or filter returns to the first page. Selection controls for environment package removal share the **Select visible packages** row.
 
-### Open beta installers
+### Desktop installers
 
-**[Download iPak Desktop 0.1.0-beta.2](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.2)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
+**[Download the latest published iPak release](https://github.com/Khojimatov14/iPak/releases)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
 
-Desktop beta preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop beta installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft prerelease**. Publication is a separate review step. The first beta is not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
+Desktop release preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft release** (prerelease only for beta versions). Publication is a separate review step. The installers are not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
 
 Use **Settings → Report a problem** (or its translated label) to open the public bug report form. Only the app version and generic platform are prefilled; logs and project data are not automatically sent.
 
 ### macOS: first launch with Open Anyway
 
-This beta has an ad-hoc signature and has not been notarized by Apple. macOS may
+The macOS build has an ad-hoc signature and has not been notarized by Apple. macOS may
 show “Apple could not verify iPak is free of malware.” Before allowing it, confirm
 you downloaded the matching Intel or Apple Silicon DMG from this repository's
-[desktop beta release](https://github.com/Khojimatov14/iPak/releases/tag/desktop-v0.1.0-beta.2)
+[desktop release](https://github.com/Khojimatov14/iPak/releases)
 and compare its SHA-256 with the attached `SHA256SUMS.txt`.
 
 1. In the DMG, copy **iPak** into **Applications**, then launch that copy.

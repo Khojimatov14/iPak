@@ -8,7 +8,7 @@ if (process.env.IPAK_REQUIRE_UPDATER === '1') {
   expected.sort()
 }
 const actual = fs.readdirSync('release-assets').filter(name => !name.startsWith('SHA256SUMS')).sort()
-if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error(`The beta is incomplete or contains unexpected files: ${actual.join(', ')}`)
+if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error(`The release is incomplete or contains unexpected files: ${actual.join(', ')}`)
 const declarations = fs.readdirSync('release-assets').filter(name => /^SHA256SUMS-.+\.txt$/.test(name)).flatMap(name => fs.readFileSync(path.join('release-assets', name), 'utf8').trim().split('\n'))
 if (declarations.length !== expected.length) throw Error('Missing or duplicate per-platform checksums')
 const sums = expected.map(name => {

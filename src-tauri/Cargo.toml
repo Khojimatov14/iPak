@@ -1,6 +1,6 @@
 [package]
 name = "ipak-desktop"
-version = "0.1.0-beta.3"
+version = "0.1.0"
 description = "A considered workspace for your package managers"
 edition = "2021"
 license = "MIT"

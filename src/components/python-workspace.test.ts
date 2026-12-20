@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { PythonWorkspace } from './python-workspace'
+import { environmentSnapshots } from '../lib/package-snapshots'
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }))
 vi.mock('../lib/bridge', () => ({ isDesktop: true }))
+beforeEach(() => { localStorage.clear(); for (const key of environmentSnapshots.keys()) environmentSnapshots.forget(key) })
 it('selects a native project, creates its environment and installs only the selected requirements', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const project = { id: 'project-1', name: 'Demo', path: '/chosen/Demo', environment: null as string | null, requirements: ['requirements.txt', 'requirements-dev.txt'], pythonAvailable: true, available: true }
-  mocks.invoke.mockImplementation(async command => { if (command === 'list_projects') return []; if (command === 'select_project' || command === 'get_project') return { ...project }; if (command === 'get_environment_packages') return { packages: [{ name: 'requests', version: '2.0' }], outdated: [{ name: 'requests', version: '2.0', latest_version: '3.0' }], issue: null }; return 1 })
+  mocks.invoke.mockImplementation(async command => { if (command === 'list_projects') return []; if (command === 'select_project' || command === 'get_project') return { ...project }; if (command === 'get_environment_outdated') return [{ name: 'requests', version: '2.0', latest_version: '3.0' }]; if (command === 'get_environment_packages') return { packages: [{ name: 'requests', version: '2.0' }], outdated: [{ name: 'requests', version: '2.0', latest_version: '3.0' }], issue: null }; return 1 })
   const host = document.createElement('div'); document.body.append(host); const root = createRoot(host); const started = vi.fn(async () => {})
   const render = (revision: number, busy = false) => root.render(createElement(PythonWorkspace, { busy, revision, onStarted: started }))
   try {
@@ -31,7 +33,7 @@ it('selects a native project, creates its environment and installs only the sele
 it('removes selected packages in one request and disconnects a project without deletion', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const project = { id: 'project-2', name: 'Safe files', path: '/chosen/Safe files', environment: '.venv', requirements: [], pythonAvailable: true, available: true }
-  mocks.invoke.mockReset().mockImplementation(async command => { if (command === 'list_projects') return []; if (command === 'select_project' || command === 'get_project') return project; if (command === 'get_environment_packages') return { packages: [{ name: 'alpha', version: '1' }, { name: 'beta', version: '2' }], outdated: [], issue: null }; return 1 })
+  mocks.invoke.mockReset().mockImplementation(async command => { if (command === 'list_projects') return []; if (command === 'select_project' || command === 'get_project') return project; if (command === 'get_environment_outdated') return []; if (command === 'get_environment_packages') return { packages: [{ name: 'alpha', version: '1' }, { name: 'beta', version: '2' }], outdated: [], issue: null }; return 1 })
   const host = document.createElement('div'); document.body.append(host); const root = createRoot(host)
   try {
     await act(async () => root.render(createElement(PythonWorkspace, { busy: false, revision: 0, onStarted: async () => {} })))
@@ -81,4 +83,55 @@ it('keeps missing saved projects visible and disconnectable without attempting e
     expect(mocks.invoke).toHaveBeenCalledWith('disconnect_project', { id: saved.id })
     expect(mocks.invoke.mock.calls.some(([c]) => ['get_project', 'get_environment_packages', 'start_environment_change'].includes(c))).toBe(false)
   } finally { await act(async () => root.unmount()); host.remove() }
+})
+
+it.each(['succeeded', 'failed', 'cancelled'] as const)('keeps unaffected rows during a background refresh after a %s removal', async status => {
+  const project = { id: 'project-cache', name: 'Cache demo', path: '/chosen/cache', environment: '.venv', requirements: [], pythonAvailable: true, available: true }
+  const initial = { packages: [{ name: 'alpha', version: '1' }, { name: 'beta', version: '2' }], outdated: [], issue: null }
+  let resolveOld!: (value: unknown) => void; let resolveFresh!: (value: unknown) => void
+  const oldUpdates = new Promise(r => { resolveOld = r }); const fresh = new Promise(r => { resolveFresh = r })
+  let reads = 0; let updates = 0
+  mocks.invoke.mockReset().mockImplementation(async command => {
+    if (command === 'list_projects') return [project]
+    if (command === 'get_project') return project
+    if (command === 'get_environment_packages') return ++reads === 1 ? initial : fresh
+    if (command === 'get_environment_outdated') return ++updates === 1 ? oldUpdates : []
+    if (command === 'start_environment_change') return 42
+  })
+  const host = document.createElement('div'); const root = createRoot(host)
+  const render = (done = false) => root.render(createElement(PythonWorkspace, { busy: false, revision: 0, onStarted: async () => {}, completion: done ? { id: 42, request: { manager: 'venv', package: 'alpha', action: 'remove' }, status, phase: '', message: '' } : null }))
+  try {
+    await act(async () => render())
+    // Update-index request is still pending, but the installed list is already usable.
+    expect(host.querySelectorAll('.environment-package')).toHaveLength(2)
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Remove Python package alpha"]')!.click())
+    await act(async () => render(true))
+    expect(host.querySelector('[aria-label="Remove Python package beta"]')).not.toBeNull()
+    expect(!!host.querySelector('[aria-label="Remove Python package alpha"]')).toBe(status !== 'succeeded')
+    resolveOld([{ name: 'alpha', version: '1', latest_version: '3' }])
+    await act(async () => { await oldUpdates })
+    expect(host.querySelector('[aria-label="Remove Python package beta"]')).not.toBeNull()
+    expect(!!host.querySelector('[aria-label="Remove Python package alpha"]')).toBe(status !== 'succeeded')
+    await act(async () => { resolveFresh(status === 'succeeded' ? { ...initial, packages: [initial.packages[1]] } : initial); await fresh })
+    expect(host.querySelector('[aria-label="Remove Python package beta"]')).not.toBeNull()
+  } finally { await act(async () => root.unmount()) }
+})
+
+it('reuses per-project inventories when switching back instead of scanning every package again', async () => {
+  const projects = ['one', 'two'].map(id => ({ id, name: id, path: `/chosen/${id}`, environment: '.venv', requirements: [], pythonAvailable: true, available: true }))
+  mocks.invoke.mockReset().mockImplementation(async (command, args) => {
+    if (command === 'list_projects') return projects
+    if (command === 'get_project') return projects.find(p => p.id === args.id)
+    if (command === 'get_environment_packages') return { packages: [{ name: args.id, version: '1' }], outdated: [], issue: null }
+    if (command === 'get_environment_outdated') return []
+  })
+  const host = document.createElement('div'); const root = createRoot(host)
+  try {
+    await act(async () => root.render(createElement(PythonWorkspace, { busy: false, revision: 0, onStarted: async () => {} })))
+    await act(async () => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(b => b.textContent === 'two')!.click())
+    expect(host.querySelector('[aria-label="Remove Python package two"]')).not.toBeNull()
+    await act(async () => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(b => b.textContent === 'one')!.click())
+    expect(host.querySelector('[aria-label="Remove Python package one"]')).not.toBeNull()
+    expect(mocks.invoke.mock.calls.filter(([command]) => command === 'get_environment_packages')).toHaveLength(2)
+  } finally { await act(async () => root.unmount()) }
 })

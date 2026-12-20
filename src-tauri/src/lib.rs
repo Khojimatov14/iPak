@@ -81,6 +81,28 @@ fn save_preferences(
     ipak_core::store::save(&db_path(&app)?, &preferences)
 }
 #[tauri::command]
+async fn load_workspace_storage(
+    app: tauri::AppHandle,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    let path = db_path(&app)?;
+    tauri::async_runtime::spawn_blocking(move || ipak_core::workspace_store::load(&path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn save_workspace_value(
+    app: tauri::AppHandle,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    let path = db_path(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        ipak_core::workspace_store::save(&path, &key, &value)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
 async fn search_packages(
     service: tauri::State<'_, ipak_core::catalog::Catalog>,
     query: String,
@@ -176,8 +198,16 @@ fn get_project(
 async fn get_environment_packages(
     projects: tauri::State<'_, ipak_core::projects::Projects>,
     id: String,
+    check_updates: Option<bool>,
 ) -> Result<ipak_core::projects::Inventory, String> {
-    projects.inventory(&id).await
+    projects.inventory(&id, check_updates.unwrap_or(true)).await
+}
+#[tauri::command]
+async fn get_environment_outdated(
+    projects: tauri::State<'_, ipak_core::projects::Projects>,
+    id: String,
+) -> Result<Vec<ipak_core::projects::Package>, String> {
+    projects.outdated(&id).await
 }
 #[tauri::command]
 async fn start_environment_change(
@@ -246,11 +276,14 @@ pub fn run() {
             list_projects,
             get_project,
             get_environment_packages,
+            get_environment_outdated,
             start_environment_change,
             get_manager_updates,
             open_issue_report,
             get_dashboard,
             get_preferences,
+            load_workspace_storage,
+            save_workspace_value,
             save_preferences,
             search_packages,
             get_updates,

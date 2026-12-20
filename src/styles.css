@@ -214,3 +214,17 @@ body { font-size: 14px; }
 :root[data-theme=light] .support-button:hover { color: #4c287c; background: #eee7f8; border-color: #bda3dd; }
 @media(max-width:1080px) { .topbar { padding-inline: 27px; gap: 14px; }.topbar-actions { gap: 7px; }.support-button,.app-update-button { padding-inline: 10px; }.collection-controls { min-width: 100%; }.collection-controls .collection-search { max-width: none; } }
 @media(max-width:760px) { .topbar { padding-inline: 15px; }.breadcrumb > span { display: none; }.support-button,.app-update-button { font-size: 12px; padding-inline: 8px; }.sidebar-manager-row > button:first-child { justify-content: center; padding: 0; }.sidebar-manager-row > button:first-child > span:not(.status-dot),.sidebar-manager-row .manager-install-link { display: none; }.collection-controls { flex-wrap: wrap; }.collection-controls .collection-search { min-width: 150px; }.collection-search kbd { display: none; } }
+
+/* Keep cached rows mounted while background reconciliation updates only changed keys. */
+.activity-workspace .page-heading { margin-bottom: 18px; }
+.activity-row { display: grid; grid-template-columns: 32px minmax(0,1fr) auto; gap: 12px; padding: 11px 16px; align-items: center; }
+.activity-icon { width: 32px; height: 32px; flex-shrink: 0; }
+.activity-copy { display: grid; gap: 3px; min-width: 0; }
+.activity-row strong { display: block; font-size: 14px; font-weight: 550; line-height: 1.4; overflow-wrap: anywhere; }
+.activity-row p { display: block; margin: 0; font-size: 12px; line-height: 1.4; }
+.activity-row time { margin: 0; font-size: 12px; white-space: nowrap; }
+@media(max-width:760px) { .activity-row { grid-template-columns: 28px minmax(0,1fr); padding: 10px 12px; gap: 7px 10px; }.activity-row time { grid-column: 2; }.activity-icon { width: 28px; height: 28px; } }
+@media(prefers-reduced-motion:no-preference) { html:not([data-motion="reduced"]) .environment-package,html:not([data-motion="reduced"]) .activity-row { animation: row-appear .16s ease-out; } }
+@keyframes row-appear { from { opacity: .65; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+.storage-startup { min-height: 100vh; display: flex; flex-direction: column; gap: 18px; justify-content: center; align-items: center; background: var(--bg); color: var(--text); padding: 32px; text-align: center; }
+.storage-startup strong { font-size: 27px; }.storage-startup p { max-width: 480px; font-size: 15px; line-height: 1.6; color: var(--muted); }

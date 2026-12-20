@@ -1,19 +1,21 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { dashboardSnapshots, catalogSnapshots, updateSnapshots } from './lib/package-snapshots'
 import type { Operation } from './lib/types'
-const mocks = vi.hoisted(() => ({ start: vi.fn(), support: vi.fn(async () => {}), current: null as Operation | null, inventoryCount: 1 }))
+const mocks = vi.hoisted(() => ({ start: vi.fn(), support: vi.fn(async () => {}), current: null as Operation | null, inventoryCount: 1, inventoryFails: false }))
 vi.mock('./lib/bridge', () => ({
   supportProject: mocks.support,
   setNativeLanguage: vi.fn(async () => {}), isDesktop: true, defaultPreferences: { theme: 'dark', compact: false, reduceMotion: false }, platformName: () => 'macOS', archName: () => 'Intel',
-  getDashboard: async () => ({ platform: 'macos', arch: 'x86_64', scannedAt: 1, managers: [{ id: 'macports', name: 'MacPorts', available: true, version: '2.12', packageCount: mocks.inventoryCount, error: null }], packages: Array.from({ length: mocks.inventoryCount }, (_, i) => ({ id: i ? `macports:pkg-${i}` : 'macports:jq', name: i ? `pkg-${i}` : 'jq', manager: 'macports', version: '1.7.1' })) }),
+  getDashboard: async () => { if (mocks.inventoryFails) throw Error('offline'); return ({ platform: 'macos', arch: 'x86_64', scannedAt: 1, managers: [{ id: 'macports', name: 'MacPorts', available: true, version: '2.12', packageCount: mocks.inventoryCount, error: null }], packages: Array.from({ length: mocks.inventoryCount }, (_, i) => ({ id: i ? `macports:pkg-${i}` : 'macports:jq', name: i ? `pkg-${i}` : 'jq', manager: 'macports', version: '1.7.1' })) }) },
   getPreferences: async () => ({ theme: 'dark', compact: false, reduceMotion: false }), savePreferences: vi.fn(),
   searchPackages: async () => ({ packages: [{ id: 'macports:jq', package: 'jq', name: 'jq', manager: 'macports', description: 'JSON tools', category: 'sysutils', version: '1.8.2' }, { id: 'macports:ffmpeg', package: 'ffmpeg', name: 'ffmpeg', manager: 'macports', description: 'Media tools', category: 'multimedia', version: '8' }], issues: [], truncated: false }),
   getUpdates: async () => ({ packages: [{ manager: 'macports', package: 'jq', installedVersion: '1.7.1', availableVersion: '1.8.2' }], issues: [], checkedManagers: ['macports'] }),
   startOperation: mocks.start, getOperation: async () => mocks.current, cancelOperation: vi.fn(), getAdminSession: async () => false, revokeAdminSession: vi.fn(), forgetAdministratorPassword: vi.fn(),
 }))
+beforeEach(() => { localStorage.clear(); for (const cache of [dashboardSnapshots, catalogSnapshots, updateSnapshots]) for (const key of cache.keys()) cache.forget(key) })
 it('starts real qualified actions directly and opens only the bottom progress card', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); vi.useFakeTimers()
   const host = document.createElement('div'); document.body.append(host); const root = createRoot(host)
@@ -59,4 +61,19 @@ it.each([2, 5, 12, 13, 25])('paginates %i installed packages only when the first
       expect(host.querySelector('.global-search')).toBeNull()
     }
   } finally { await act(async () => root.unmount()); host.remove(); mocks.inventoryCount = 1; vi.useRealTimers() }
+})
+
+it('keeps installed rows on a failed refresh and does not claim the scan succeeded in Activity', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); vi.useFakeTimers()
+  const host = document.createElement('div'); const root = createRoot(host)
+  try {
+    await act(async () => root.render(createElement(App)))
+    await act(async () => { await vi.advanceTimersByTimeAsync(20) })
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Installed"]')!.click())
+    mocks.inventoryFails = true
+    await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Refresh')!.click())
+    expect(host.querySelectorAll('.inventory-collection .package-tile')).toHaveLength(1)
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Activity"]')!.click())
+    expect(host.querySelector('.activity-list')).toBeNull()
+  } finally { mocks.inventoryFails = false; await act(async () => root.unmount()); vi.useRealTimers() }
 })

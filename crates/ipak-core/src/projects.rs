@@ -7,10 +7,7 @@ use std::{
     process::Stdio,
     sync::Mutex,
 };
-use tokio::{
-    process::Command,
-    time::{timeout, Duration},
-};
+use tokio::time::{timeout, Duration};
 
 #[derive(Default)]
 pub struct Projects(
@@ -271,11 +268,18 @@ impl Projects {
             available: true,
         })
     }
-    pub async fn inventory(&self, id: &str) -> Result<Inventory, String> {
+    pub async fn inventory(&self, id: &str, check_updates: bool) -> Result<Inventory, String> {
         let root = self.root(id)?;
         let dir = environment(&root)?.ok_or("Create a virtual environment first.")?;
         let python = python_in(&dir);
         let packages = read_packages(&python, false).await?;
+        if !check_updates {
+            return Ok(Inventory {
+                packages,
+                outdated: vec![],
+                issue: None,
+            });
+        }
         let (outdated, issue) = match read_packages(&python, true).await {
             Ok(p) => (p, None),
             Err(e) => (vec![], Some(e)),
@@ -285,6 +289,11 @@ impl Projects {
             outdated,
             issue,
         })
+    }
+    pub async fn outdated(&self, id: &str) -> Result<Vec<Package>, String> {
+        let root = self.root(id)?;
+        let dir = environment(&root)?.ok_or("Create a virtual environment first.")?;
+        read_packages(&python_in(&dir), true).await
     }
     pub fn start(&self, engine: &Engine, change: Change) -> Result<u64, String> {
         let root = self.root(&change.project)?;
@@ -434,7 +443,7 @@ pub(crate) fn validate_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 pub(crate) async fn read_packages(python: &Path, outdated: bool) -> Result<Vec<Package>, String> {
-    let mut cmd = Command::new(python);
+    let mut cmd = crate::process::command(python);
     cmd.args([
         "-I",
         "-m",
@@ -855,5 +864,41 @@ mod persistence_tests {
             .is_err());
         assert_eq!(service.list().len(), 1);
         assert_eq!(Projects::open(&database).unwrap().list()[0].id, selected.id);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod inventory_phase_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    #[tokio::test]
+    async fn local_inventory_does_not_wait_for_or_start_the_update_index_check() {
+        let root = tempfile::tempdir().unwrap();
+        let bin = root.path().join(".venv/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(root.path().join(".venv/pyvenv.cfg"), "home = fixture").unwrap();
+        let python = bin.join("python");
+        std::fs::write(
+            &python,
+            r##"#!/bin/sh
+for arg do
+  if [ "$arg" = "--outdated" ]; then
+    printf called > "${0%/*}/update-check"
+    exit 9
+  fi
+done
+printf '%s' '[{"name":"fixture","version":"1"}]'
+"##,
+        )
+        .unwrap();
+        std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let projects = Projects::default();
+        let selected = projects.select(root.path().into()).unwrap();
+        let list = projects.inventory(&selected.id, false).await.unwrap();
+        assert_eq!(list.packages[0].name, "fixture");
+        assert!(list.outdated.is_empty() && list.issue.is_none());
+        assert!(!bin.join("update-check").exists());
+        assert!(projects.outdated(&selected.id).await.is_err());
+        assert!(bin.join("update-check").is_file());
     }
 }

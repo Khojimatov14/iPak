@@ -3,7 +3,7 @@
     "name": "English",
     "direction": "ltr"
   },
-  "activity.description": "A simple history of package changes in this session.",
+  "activity.description": "A clear history of your recent package changes.",
   "activity.empty.description": "Your package changes will appear here as you go.",
   "activity.empty.title": "A quiet start",
   "activity.eyebrow": "A CLEAR TRAIL",
@@ -322,7 +322,7 @@
   "settings.eyebrow": "MAKE IT YOURS",
   "settings.feedback.description": "The GitHub form opens in your browser. Logs are not sent automatically.",
   "settings.feedback.report": "Report a problem",
-  "settings.feedback.title": "Beta feedback",
+  "settings.feedback.title": "Feedback",
   "settings.language.contribute": "Add your language",
   "settings.language.description": "Choose your language. Changes apply immediately.",
   "settings.language.label": "Language",
@@ -363,5 +363,11 @@
   "workspace.personalName": "Personal workspace",
   "workspace.profileDescription": "Made for your flow",
   "environments.projectUnavailable": "This project is unavailable or needs attention. Reconnect it using Choose folder, or disconnect it. Your files are kept.",
-  "environments.restoring": "Restoring your projects…"
+  "environments.restoring": "Restoring your projects…",
+  "pagination.activityLabel": "Activity pages",
+  "activity.paginationRange": "{{start}}–{{end}} of {{count}} events",
+  "pagination.activityPageLabel": "Activity page {{page}}",
+  "storage.opening": "Opening your saved workspace…",
+  "storage.openFailed": "Your saved workspace could not be opened. Retry to keep your existing data safe.",
+  "storage.saveFailed": "Recent changes have not been saved. Retry before closing iPak."
 }
