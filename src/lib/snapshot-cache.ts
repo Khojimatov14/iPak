@@ -1,8 +1,8 @@
-import { workspaceStorage } from './workspace-storage'
+import { workspaceStorage, type WorkspaceStorage } from './workspace-storage'
 // Persistent display snapshots. Cached data is never considered verified after restart.
 export interface Snapshot<T> { data: T | null; refreshing: boolean; verified: boolean; error: string; savedAt: number }
 type Loader<T> = (publish: (value: T) => void) => Promise<T>
-export function snapshotCache<T>(namespace: string, valid: (value: unknown) => value is T, maxEntries = 24) {
+export function snapshotCache<T>(namespace: string, valid: (value: unknown) => value is T, maxEntries = 24, storage: Pick<WorkspaceStorage, 'read' | 'write'> = workspaceStorage) {
   const entries = new Map<string, Snapshot<T>>()
   const listeners = new Map<string, Set<() => void>>()
   const flights = new Map<string, Promise<boolean>>()
@@ -14,13 +14,13 @@ export function snapshotCache<T>(namespace: string, valid: (value: unknown) => v
     if (hydrated) return
     hydrated = true
     try {
-      const rows: unknown = JSON.parse(workspaceStorage.read(storageKey) || '[]')
+      const rows: unknown = JSON.parse(storage.read(storageKey) || '[]')
       if (!Array.isArray(rows)) return
       for (const row of rows.slice(0, maxEntries)) {
         if (!Array.isArray(row) || typeof row[0] !== 'string' || row[0].length > 2048 || !row[1] || !Number.isFinite(row[1].savedAt) || !valid(row[1].data)) continue
         entries.set(row[0], { data: row[1].data, savedAt: row[1].savedAt, verified: false, refreshing: false, error: '' })
       }
-    } catch { /* Storage is optional. Corruption/private-mode/quota must not break the app. */ }
+    } catch { /* Ignore malformed records; database loading/retry is handled before mounting. */ }
   }
   function get(key: string): Snapshot<T> {
     hydrate()
@@ -28,11 +28,9 @@ export function snapshotCache<T>(namespace: string, valid: (value: unknown) => v
     return entries.get(key)!
   }
   function persist() {
-    try {
-      let size = 0
-      const rows = [...entries].filter(([key, value]) => key.length <= 2048 && value.data !== null).sort((a, b) => b[1].savedAt - a[1].savedAt).slice(0, maxEntries).map(([key, value]) => [key, { data: value.data, savedAt: value.savedAt }] as const).filter(row => { size += JSON.stringify(row).length; return size <= 1_500_000 })
-      workspaceStorage.write(storageKey, JSON.stringify(rows))
-    } catch { /* Keep the in-memory snapshot even when disk storage is unavailable. */ }
+    const rows = [...entries].filter(([key, value]) => key.length <= 2048 && value.data !== null).sort((a, b) => b[1].savedAt - a[1].savedAt).slice(0, maxEntries).map(([key, value]) => [key, { data: value.data, savedAt: value.savedAt }] as const)
+    // SQLite validates payload size; the shared write queue reports failures and retries.
+    storage.write(storageKey, JSON.stringify(rows))
   }
   function publish(key: string, patch: Partial<Snapshot<T>>, save = false) {
     entries.set(key, { ...get(key), ...patch })

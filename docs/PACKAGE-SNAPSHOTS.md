@@ -51,8 +51,11 @@ and update checks finish successfully.
 ## Writes and failure handling
 
 Pinned IDs and metadata are one atomic logical update. Activity is bounded to 240
-summaries; each cache has a namespace-specific count bound and a 1.5-million JSON
-character budget. The native boundary also validates keys, sizes and payloads.
+summaries; each cache has a namespace-specific count bound. The native SQLite
+boundary validates keys and payloads and enforces an 8 MiB write limit. There is
+no browser-quota character filter silently dropping cached rows. Snapshot and
+Activity writers use the shared persistence queue instead of swallowing storage
+errors; that queue retains failed writes and reports them for retry.
 Each replacement runs in a SQLite transaction. Duplicate/malformed input or a
 failed SQL insert rolls back instead of leaving an empty/partial table.
 

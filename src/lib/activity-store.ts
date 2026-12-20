@@ -11,5 +11,5 @@ export function loadActivities(): Activity[] {
   } catch { return [] }
 }
 export function saveActivities(activities: Activity[]) {
-  try { workspaceStorage.write(key, JSON.stringify(activities.slice(0, activityLimit))) } catch { /* History remains available in memory if storage is full. */ }
+  workspaceStorage.write(key, JSON.stringify(activities.slice(0, activityLimit)))
 }
