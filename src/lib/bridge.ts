@@ -27,6 +27,20 @@ export async function supportProject(): Promise<void> {
   window.open('https://github.com/sponsors/Khojimatov14', '_blank', 'noopener,noreferrer')
 }
 
+export const managerInstallUrls: Record<string, string> = {
+  homebrew: 'https://brew.sh/',
+  macports: 'https://www.macports.org/install.php',
+  apt: 'https://documentation.ubuntu.com/server/how-to/software/package-management/',
+  winget: 'https://learn.microsoft.com/en-us/windows/package-manager/winget/',
+  pip: 'https://pip.pypa.io/en/stable/installation/',
+}
+export async function openManagerInstall(manager: string): Promise<void> {
+  const url = managerInstallUrls[manager]
+  if (!url) throw Error('Unknown package manager')
+  if (isDesktop) return invoke('open_manager_install', { manager })
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
 export async function reportIssue(): Promise<void> {
   if (isDesktop) return invoke('open_issue_report')
   window.open('https://github.com/Khojimatov14/iPak/issues/new?template=bug-report.yml', '_blank', 'noopener,noreferrer')

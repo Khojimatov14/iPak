@@ -169,8 +169,48 @@ body { font-size: 14px; }
 .language-setting p { margin: 8px 0 12px; }.language-setting select { -webkit-appearance: none; appearance: none; display: block; height: 44px; min-height: 44px; line-height: 1.4; margin-top: 10px; padding-inline-end: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23938b9f' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px; }
 [dir=rtl] .language-setting select { background-position: left 12px center; }
 
-/* Optional project support, using theme-aware colors. */
-.sidebar .support-nav { color: var(--accent); border: 1px solid var(--line); margin-bottom: 6px; }
-.sidebar .support-nav:hover { background: var(--accent-bg); border-color: var(--accent); }
-.sidebar .support-nav > svg { flex-shrink: 0; }
-.sidebar .support-nav > span { white-space: normal !important; line-height: 1.4; }
+/* Workspace actions and inline package search. */
+.sidebar { overflow-y: auto; }
+.sidebar > * { flex-shrink: 0; }
+.brand { margin-bottom: 28px; }
+.topbar-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }
+.support-button,.app-update-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 550; white-space: nowrap; }
+.support-button { color: var(--accent); background: var(--surface); }
+.support-button:hover { border-color: var(--accent); background: var(--accent-bg); }
+.app-update-button { color: var(--button-foreground); background: var(--accent); border-color: var(--accent); }
+.app-update-button:hover:not(:disabled) { background: var(--button-hover); }
+.topbar-actions svg { flex-shrink: 0; }
+.collection-toolbar { gap: 14px; flex-wrap: wrap; }
+.collection-controls { flex: 1; justify-content: flex-end; min-width: min(100%,440px); gap: 8px; }
+.collection-search { height: 37px; border-radius: 10px; margin: 0; }
+.collection-controls .collection-search { flex: 1; width: clamp(210px,20vw,320px); min-width: 180px; max-width: 360px; }
+.collection-search input { font-size: 13px; }
+.collection-search kbd { font-size: 11px; }
+.workspace-search-row { display: flex; justify-content: flex-end; margin-bottom: 24px; }
+.workspace-search-row .collection-search { width: min(420px,100%); }
+.count-badge { font-size: 14px; line-height: 25px; min-width: 31px; padding: 0 7px; border-radius: 7px; font-weight: 600; }
+.nav-count { font-size: 12px; min-width: 25px; text-align: center; line-height: 18px; }
+.table-heading > span:first-child,.compact-manager-meta > span:first-child { font-size: 15px; font-weight: 550; color: var(--text); }
+.environment-list-heading h2 { font-size: 17px; }
+.sidebar-manager-row { display: flex; gap: 5px; align-items: center; }
+.sidebar-manager-row > button:first-child { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 35px; padding: 0 9px; color: var(--muted); font-size: 12px; text-align: start; }
+.sidebar-manager-row > button:first-child:hover { color: var(--text); }
+.sidebar-manager-row .manager-state { margin-inline-start: auto; }
+.manager-install-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--accent); background: var(--accent-bg); font-size: 13px; font-weight: 550; }
+.manager-install-link:hover:not(:disabled) { border-color: var(--accent); }
+.manager-install-link.is-compact { padding: 4px 7px; font-size: 11px; }
+.compact-page-content .workspace-page { padding-top: 4px; }
+.compact-page-content .page-heading { align-items: center; margin-bottom: 24px; }
+.compact-page-content .page-heading h1 { margin-top: 8px; margin-bottom: 8px; }
+.list-page-toolbar { display: flex; justify-content: flex-end; margin: -4px 0 18px; }
+.list-page-toolbar .collection-search { width: min(380px,100%); }
+.compact-manager-actions:has(.manager-install-link) { justify-content: flex-end; }
+.sidebar-manager-row { border-radius: 9px; transition: background .16s ease, box-shadow .16s ease; }
+.sidebar-manager-row:hover { background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--line); }
+.sidebar-manager-row:hover > button:first-child { color: var(--text); }
+:root[data-theme=light] .manager-install-link { color: #5d3a91; background: #eee7f8; border-color: #d8c9ec; }
+:root[data-theme=light] .manager-install-link:hover { color: #4c287c; background: #e5d9f4; border-color: #bda3dd; }
+:root[data-theme=light] .support-button { color: #5d3a91; background: #fff; border-color: #d8c9ec; }
+:root[data-theme=light] .support-button:hover { color: #4c287c; background: #eee7f8; border-color: #bda3dd; }
+@media(max-width:1080px) { .topbar { padding-inline: 27px; gap: 14px; }.topbar-actions { gap: 7px; }.support-button,.app-update-button { padding-inline: 10px; }.collection-controls { min-width: 100%; }.collection-controls .collection-search { max-width: none; } }
+@media(max-width:760px) { .topbar { padding-inline: 15px; }.breadcrumb > span { display: none; }.support-button,.app-update-button { font-size: 12px; padding-inline: 8px; }.sidebar-manager-row > button:first-child { justify-content: center; padding: 0; }.sidebar-manager-row > button:first-child > span:not(.status-dot),.sidebar-manager-row .manager-install-link { display: none; }.collection-controls { flex-wrap: wrap; }.collection-controls .collection-search { min-width: 150px; }.collection-search kbd { display: none; } }
