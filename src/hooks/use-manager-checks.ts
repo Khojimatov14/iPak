@@ -6,7 +6,8 @@ import { pipSnapshots, withoutPythonPackages, type GlobalPip } from '../lib/pack
 import { useSnapshot } from './use-snapshot'
 import type { Operation } from '../lib/types'
 export type { GlobalPip, PythonPackage as PipPackage } from '../lib/package-snapshots'
-export interface ManagerUpdate { manager: string; currentVersion: string | null; availableVersion: string | null; issue: string | null }
+export type ManagerCheckIssue = 'network' | 'timedOut' | 'rateLimited' | 'serviceUnavailable' | 'invalidRelease' | 'installedVersion' | 'packageCheck'
+export interface ManagerUpdate { manager: string; currentVersion: string | null; availableVersion: string | null; issue: ManagerCheckIssue | null }
 const managers = sessionResource(async () => invoke<ManagerUpdate[]>('get_manager_updates'))
 const loadPip = async (publish: (value: GlobalPip) => void) => {
   const snapshot = await invoke<GlobalPip>('get_global_pip', { outdated: false })

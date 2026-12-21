@@ -1,6 +1,6 @@
 {
   "name": "ipak-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -13,7 +13,8 @@
     "tauri": "tauri",
     "language:new": "node scripts/new-language.mjs",
     "i18n:check": "node scripts/check-translations.mjs",
-    "test:translations": "node --test scripts/translations.test.mjs"
+    "test:translations": "node --test scripts/translations.test.mjs",
+    "check": "pnpm build && pnpm test && pnpm i18n:check && pnpm test:translations && node --test scripts/beta-assets.test.mjs scripts/update-manifest.test.mjs scripts/release-version.test.mjs scripts/dmg-unmount.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",

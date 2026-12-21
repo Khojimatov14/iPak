@@ -42,3 +42,13 @@ export function operationMessage(operation: { messageKey?: string; message?: str
 export function isTranslationKey(key: unknown): key is TranslationKey {
   return typeof key === 'string' && key !== '_meta' && Object.hasOwn(english, key)
 }
+
+const managerUpdateMessages: Record<string, TranslationKey> = {
+  network: 'managers.errors.network', timedOut: 'managers.errors.timedOut', rateLimited: 'managers.errors.busy',
+  serviceUnavailable: 'managers.errors.unavailable', invalidRelease: 'managers.errors.information',
+  installedVersion: 'managers.errors.installedVersion', packageCheck: 'managers.errors.packages',
+}
+export function managerUpdateMessage(issue: unknown): string {
+  const key = typeof issue === 'string' && Object.hasOwn(managerUpdateMessages, issue) ? managerUpdateMessages[issue] : 'managers.errors.unavailable'
+  return t(key)
+}

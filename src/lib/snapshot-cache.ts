@@ -70,6 +70,10 @@ export function snapshotCache<T>(namespace: string, valid: (value: unknown) => v
   }
   return {
     get, ensure, update,
+    invalidate(key: string) {
+      generations.set(key, (generations.get(key) || 0) + 1); flights.delete(key); attempted.delete(key)
+      publish(key, { verified: false, refreshing: false })
+    },
     pending(key: string) { return flights.get(key) },
     seed(key: string, data: T, sourceKey: string) {
       if (get(key).data || !valid(data)) return

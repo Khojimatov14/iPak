@@ -33,7 +33,9 @@ acceptance, repository refresh or package mutation is performed by a search.
 
 Catalog freshness follows the manager's current indexes. MacPorts selfupdate and
 APT repository refresh are not silently executed. Homebrew casks, non-APT Linux
-adapters and language-package managers remain outside this adapter set.
+adapters remain outside the shared system catalog. Global pip has a registered adapter
+and a dedicated interpreter workspace; project `.venv` packages remain scoped to
+the selected project. See [adding a manager](ADDING-MANAGER.md).
 
 ## Real update checks
 

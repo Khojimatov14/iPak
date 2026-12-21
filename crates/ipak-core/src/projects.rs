@@ -81,7 +81,7 @@ fn python_in(dir: &Path) -> PathBuf {
     }
 }
 pub(crate) fn system_python() -> Option<PathBuf> {
-    crate::pip::global_python()
+    crate::managers::pip::global_python()
 }
 fn requirements(root: &Path) -> Vec<String> {
     let mut found = Vec::new();

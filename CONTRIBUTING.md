@@ -23,8 +23,8 @@ Never publish credentials, private paths, project files or unreviewed logs in is
 
 ## Local development
 
-Install Node.js 24, pnpm 11, the Rust toolchain selected by `rust-toolchain.toml`,
-and [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/).
+For interface work, install Node.js 24 and pnpm 11. The browser preview does not
+require Rust, Tauri, a package manager or administrator access.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -32,13 +32,13 @@ pnpm dev
 ```
 
 The browser preview uses sample packages and cannot install or remove system packages.
-Use `pnpm tauri dev` for the native app only when you need to check native integration.
+For native integration, additionally install the Rust toolchain selected by
+`rust-toolchain.toml` and [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/),
+then run `pnpm tauri dev`. Core adapter/parser tests can run with Rust without building
+the desktop WebView.
 
 ```sh
-pnpm build
-pnpm test
-pnpm i18n:check
-pnpm test:translations
+pnpm check
 pnpm exec playwright install chromium
 pnpm test:e2e
 cargo fmt --all -- --check
@@ -57,10 +57,19 @@ are sufficient local checks; the broader checks run in CI.
 - `src/components/`, `src/App.tsx`: React interface.
 - `src/locales/`: bundled, offline translations; a new JSON file is discovered automatically.
 - `src/lib/i18n.ts`: language resolution, fallback and operation message codes.
-- `crates/ipak-core/`: package adapters, operations, persistence and scoped Python projects.
+- `crates/ipak-core/src/managers/`: the adapter contract, registry and five built-in adapters.
+- `crates/ipak-core/`: shared operations, persistence and scoped Python projects.
 - `src-tauri/`: fixed native commands, folder picker and desktop integration.
 - `scripts/`: contributor tools, translation and installer verification.
 - `docs/`: behavior, architecture and distribution details.
+
+## Add a package manager
+
+Follow [Adding a manager](docs/ADDING-MANAGER.md). A standard system adapter is one
+module and one registry entry, with recorded-output tests. Its metadata supplies
+capabilities, OS support, names and installation links; do not add new manager
+switches in the engine, dashboard, catalog service or UI. Use the common read
+runtime and mutation engine instead of starting extra processes or caches.
 
 ## Code expectations
 
@@ -93,3 +102,5 @@ not contribute material you do not have permission to share.
 
 Follow the [Code of Conduct](CODE_OF_CONDUCT.md). Be specific, constructive and patient
 with people using a second language. [Contributors](CONTRIBUTORS.md) can opt into public credit.
+
+For offline package marks and exact manager aliases, see [Package icons](docs/PACKAGE-ICONS.md).

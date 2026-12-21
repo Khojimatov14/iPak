@@ -1,8 +1,7 @@
 import type { TranslationKey } from './translation-types'
 export type Page = 'discover' | 'installed' | 'updates' | 'managers' | 'activity' | 'pip' | 'python'
-export type Category = 'All packages' | 'Essentials' | 'Development' | 'Databases' | 'Utilities'
-export interface CatalogPackage { id: string; name: string; descriptionKey: TranslationKey; category: Exclude<Category, 'All packages'>; icon: string; color: string; license: string; command: string; tags: string[]; winget?: string; featured?: boolean }
-export interface Manager { id: string; name: string; available: boolean; version: string | null; packageCount: number; error: string | null }
+export interface ManagerCapabilities { search: boolean; inventory: boolean; install: boolean; remove: boolean; update: boolean; selfUpdate: boolean }
+export interface Manager { id: string; name: string; available: boolean; version: string | null; packageCount: number; error: string | null; capabilities?: ManagerCapabilities; installUrl?: string }
 export interface InstalledPackage { id: string; name: string; version: string; manager: string }
 export interface Dashboard { platform: string; arch: string; managers: Manager[]; packages: InstalledPackage[]; scannedAt: number }
 export interface Preferences { theme: 'dark' | 'light'; compact: boolean; reduceMotion: boolean; language?: string }

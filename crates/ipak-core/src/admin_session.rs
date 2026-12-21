@@ -259,12 +259,14 @@ mod unix {
         }
     }
     pub fn trusted_command(request: &Request) -> Result<(PathBuf, Vec<String>), String> {
-        let path = match (std::env::consts::OS, request.manager.as_str()) {
-            ("macos", "macports") => "/opt/local/bin/port",
-            ("linux", "apt") => "/usr/bin/apt-get",
-            _ => return Err("Manager is not permitted by the administrator helper".into()),
-        };
+        let adapter = crate::managers::on_platform(&request.manager, std::env::consts::OS)?;
         let plan = plan(request)?;
+        if !plan.requires_elevation {
+            return Err("Manager is not permitted by the administrator helper".into());
+        }
+        let path = adapter
+            .privileged_executable()
+            .ok_or("Manager is not permitted by the administrator helper")?;
         let path = std::fs::canonicalize(path)
             .map_err(|_| "Root-owned manager executable was not found")?;
         for p in path.ancestors() {
@@ -374,8 +376,10 @@ mod unix {
                     },
                 )
                 .env("LC_ALL", "C")
-                .env("TERM", "dumb")
-                .env("DEBIAN_FRONTEND", "noninteractive");
+                .env("TERM", "dumb");
+            if let Some(adapter) = crate::managers::by_id(&request.manager) {
+                adapter.environment().apply(&mut command);
+            }
             let mut child = match command.spawn() {
                 Ok(c) => c,
                 Err(_) => {

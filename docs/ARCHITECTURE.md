@@ -11,6 +11,9 @@ React workspace → typed Tauri invoke bridge → ipak-core → manager adapter
 - `src-tauri/`: native Tauri 2 shell and a deliberately small command surface.
 - `crates/ipak-core/`: platform discovery, inventory parsing, fixed argument plans,
   serialized native operation execution, streamed logs and local SQLite state.
+- `crates/ipak-core/src/managers/`: one adapter registry for Homebrew, MacPorts,
+  WinGet, APT and global pip. Adapters own fixed plans, parsers and metadata;
+  shared services own execution, caching and authorization. See [adding a manager](ADDING-MANAGER.md).
 
 The webview cannot submit arbitrary executable paths or shell scripts. Mutation
 requests contain only manager, package, action. Native state owns concurrency,

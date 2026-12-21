@@ -105,3 +105,16 @@ it('persists only durable data/timestamps, never transient verification or loadi
   expect(rows[0][1].data).toEqual(['package'])
   expect(cacheFor('durable-format').get('key').verified).toBe(false)
 })
+it('keeps rows but revokes action verification when the source policy changes, ignoring older scans', async () => {
+  const cache = cacheFor('source-policy')
+  await cache.ensure('key', async () => ['winget', 'store'])
+  const pending = deferred<string[]>()
+  const old = cache.ensure('key', () => pending.promise, 0, true)
+  cache.invalidate('key')
+  expect(cache.get('key').data).toEqual(['winget', 'store'])
+  expect(cache.get('key').verified).toBe(false)
+  await cache.ensure('key', async () => ['winget'], 0, true)
+  pending.resolve(['winget', 'store']); await old
+  expect(cache.get('key').data).toEqual(['winget'])
+  expect(cache.get('key').verified).toBe(true)
+})

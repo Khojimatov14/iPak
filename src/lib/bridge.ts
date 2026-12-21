@@ -1,6 +1,6 @@
 import { t } from './i18n'
 import { invoke } from '@tauri-apps/api/core'
-import { catalog, previewDashboard } from '../data/catalog'
+import { catalog, previewDashboard, previewManagerLinks } from '../data/catalog'
 import type { Dashboard, Operation, OperationRequest, Preferences, SearchReport, UpdateReport } from './types'
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 export const defaultPreferences: Preferences = { theme: 'dark', compact: false, reduceMotion: false, language: 'system' }
@@ -27,17 +27,10 @@ export async function supportProject(): Promise<void> {
   window.open('https://github.com/sponsors/Khojimatov14', '_blank', 'noopener,noreferrer')
 }
 
-export const managerInstallUrls: Record<string, string> = {
-  homebrew: 'https://brew.sh/',
-  macports: 'https://www.macports.org/install.php',
-  apt: 'https://documentation.ubuntu.com/server/how-to/software/package-management/',
-  winget: 'https://learn.microsoft.com/en-us/windows/package-manager/winget/',
-  pip: 'https://pip.pypa.io/en/stable/installation/',
-}
 export async function openManagerInstall(manager: string): Promise<void> {
-  const url = managerInstallUrls[manager]
-  if (!url) throw Error('Unknown package manager')
   if (isDesktop) return invoke('open_manager_install', { manager })
+  const url = previewManagerLinks[manager]
+  if (!url) throw Error('Unknown preview package manager')
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
@@ -51,4 +44,22 @@ export async function setNativeLanguage(language: string): Promise<void> { if (i
 export async function openTranslationGuide(): Promise<void> {
   if (isDesktop) return invoke('open_translation_guide')
   window.open('https://github.com/Khojimatov14/iPak/blob/main/docs/TRANSLATING.md', '_blank', 'noopener,noreferrer')
+}
+
+export interface WindowsStoreStatus { supported: boolean; decision: 'unknown' | 'declined' | 'accepted' }
+export async function getWindowsStoreStatus(): Promise<WindowsStoreStatus> {
+  return isDesktop ? invoke('get_windows_store_status') : { supported: false, decision: 'unknown' }
+}
+export async function setWindowsStoreConsent(accept: boolean): Promise<WindowsStoreStatus> {
+  if (!isDesktop) throw Error('Microsoft Store consent requires the Windows app')
+  return invoke('set_windows_store_consent', { accept })
+}
+export async function openWindowsStoreTerms(): Promise<void> {
+  if (isDesktop) return invoke('open_windows_store_terms')
+  window.open('https://aka.ms/microsoft-store-terms-of-transaction', '_blank', 'noopener,noreferrer')
+}
+
+export async function openAppReleases(): Promise<void> {
+  if (isDesktop) return invoke('open_app_releases')
+  window.open('https://github.com/Khojimatov14/iPak/releases/latest', '_blank', 'noopener,noreferrer')
 }

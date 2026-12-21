@@ -1,5 +1,8 @@
 //! Fixed-argument manager operations. Only one mutation runs at a time.
-use crate::{kinds, resolve, InstallPlan};
+use crate::{
+    managers::{self, Context},
+    OperationPlan,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::VecDeque,
@@ -64,126 +67,15 @@ struct AdminControl {
 pub struct Engine(Arc<Mutex<State>>, Arc<AdminControl>);
 const LOG_LIMIT: usize = 1200;
 
-pub fn plan(request: &Request) -> Result<InstallPlan, String> {
-    // Validate independently of any caller-provided executable/arguments.
-    crate::validate_package(&request.package)?;
-    let p = request.package.as_str();
-    if request.action == Action::ManagerUpdate {
-        let (executable, args, elevation) = match (request.manager.as_str(), p) {
-            ("macports", "macports") => ("port", vec!["-N", "selfupdate"], true),
-            ("homebrew", "homebrew") => ("brew", vec!["update"], false),
-            ("apt", "apt") => (
-                "apt-get",
-                vec![
-                    "-y",
-                    "--no-remove",
-                    "install",
-                    "--only-upgrade",
-                    "--",
-                    "apt",
-                ],
-                true,
-            ),
-            ("winget", "winget") => (
-                "winget.exe",
-                vec![
-                    "upgrade",
-                    "--id",
-                    "Microsoft.AppInstaller",
-                    "--exact",
-                    "--source",
-                    "winget",
-                    "--disable-interactivity",
-                ],
-                false,
-            ),
-            _ => return Err("Invalid manager update".into()),
-        };
-        return Ok(InstallPlan {
-            manager: request.manager.clone(),
-            executable: executable.into(),
-            args: args.into_iter().map(String::from).collect(),
-            requires_elevation: elevation,
-            executable_enabled: true,
-        });
-    }
-    let (executable, args, elevation): (&str, Vec<&str>, bool) =
-        match (request.manager.as_str(), request.action) {
-            ("homebrew", a) => (
-                "brew",
-                vec![
-                    match a {
-                        Action::Install => "install",
-                        Action::Remove => "uninstall",
-                        Action::Update => "upgrade",
-                        Action::ManagerUpdate => unreachable!(),
-                    },
-                    "--formula",
-                    "--",
-                    p,
-                ],
-                false,
-            ),
-            ("macports", a) => (
-                "port",
-                vec![
-                    "-N",
-                    match a {
-                        Action::Install => "install",
-                        Action::Remove => "uninstall",
-                        Action::Update => "upgrade",
-                        Action::ManagerUpdate => unreachable!(),
-                    },
-                    p,
-                ],
-                true,
-            ),
-            ("apt", Action::Install) => (
-                "apt-get",
-                vec!["-y", "--no-remove", "install", "--", p],
-                true,
-            ),
-            ("apt", Action::Remove) => ("apt-get", vec!["-y", "remove", "--", p], true),
-            ("apt", Action::Update) => (
-                "apt-get",
-                vec!["-y", "--no-remove", "install", "--only-upgrade", "--", p],
-                true,
-            ),
-            ("winget", a) => (
-                "winget.exe",
-                vec![
-                    match a {
-                        Action::Install => "install",
-                        Action::Remove => "uninstall",
-                        Action::Update => "upgrade",
-                        Action::ManagerUpdate => unreachable!(),
-                    },
-                    "--id",
-                    p,
-                    "--exact",
-                    "--disable-interactivity",
-                ],
-                false,
-            ),
-            _ => return Err("Unsupported manager".into()),
-        };
-    Ok(InstallPlan {
-        manager: request.manager.clone(),
-        executable: executable.into(),
-        args: args.into_iter().map(String::from).collect(),
-        requires_elevation: elevation,
-        executable_enabled: true,
-    })
+pub fn plan(request: &Request) -> Result<OperationPlan, String> {
+    managers::plan(request, Context::default())
 }
-fn command(request: &Request) -> Result<(PathBuf, Vec<String>), String> {
-    if !kinds(std::env::consts::OS)
-        .iter()
-        .any(|k| k.id() == request.manager)
-    {
-        return Err("Manager is not supported on this operating system".into());
-    }
-    let plan = plan(request)?;
-    let executable = resolve(&plan.executable).ok_or("Package manager executable was not found")?;
+fn command(request: &Request, context: Context) -> Result<(PathBuf, Vec<String>), String> {
+    let adapter = managers::on_platform(&request.manager, std::env::consts::OS)?;
+    let plan = managers::plan(request, context)?;
+    let executable = adapter
+        .resolve_command(&plan.executable)
+        .ok_or("Package manager executable was not found")?;
     Ok((executable, plan.args))
 }
 impl Engine {
@@ -197,10 +89,10 @@ impl Engine {
         self.0.lock().unwrap().current.clone()
     }
     pub fn start(&self, request: Request) -> Result<u64, String> {
-        if request.manager == "pip" {
-            return crate::pip::start(self, request);
-        }
-        let (executable, args) = command(&request)?;
+        self.start_with_store(request, false)
+    }
+    pub fn start_with_store(&self, request: Request, store_enabled: bool) -> Result<u64, String> {
+        let (executable, args) = command(&request, Context { store_enabled })?;
         self.launch(request, executable, args)
     }
     pub fn admin_session_active(&self) -> bool {
@@ -427,16 +319,8 @@ impl Engine {
         }
         let mut cancel = cancel;
         let mut cmd = crate::process::command(&executable);
-        if request.manager == "pip" {
-            for (key, _) in std::env::vars_os() {
-                if key.to_string_lossy().starts_with("PIP_")
-                    || key.to_string_lossy().starts_with("PYTHON")
-                    || key == "VIRTUAL_ENV"
-                    || key == "__PYVENV_LAUNCHER__"
-                {
-                    cmd.env_remove(key);
-                }
-            }
+        if let Some(adapter) = managers::by_id(&request.manager) {
+            adapter.environment().apply(&mut cmd);
         }
         cmd.args(&args)
             .stdin(Stdio::null())
@@ -445,10 +329,7 @@ impl Engine {
             .kill_on_drop(true)
             .env("NO_COLOR", "1")
             .env("TERM", "dumb")
-            .env("LC_ALL", "C")
-            .env("HOMEBREW_NO_AUTO_UPDATE", "1")
-            .env("HOMEBREW_NO_INSTALL_CLEANUP", "1")
-            .env("DEBIAN_FRONTEND", "noninteractive");
+            .env("LC_ALL", "C");
         if let Some((cwd, venv)) = project {
             cmd.current_dir(cwd)
                 .env_remove("PYTHONPATH")
@@ -510,7 +391,7 @@ impl Engine {
         match result {
             _ if cancelled => self.finish("cancelled", None, "Stopped. Partial changes may remain; inventory is being refreshed. Interrupted system transactions may require manager repair.".into()),
             Ok(s) if s.success() => self.finish("succeeded", s.code(), "Package manager completed successfully.".into()),
-            Ok(s) => self.finish("failed", s.code(), format!("Manager exited with {}. Review the log. WinGet agreements must be reviewed in WinGet first.", s.code().map_or("a signal".into(), |v| v.to_string()))),
+            Ok(s) => self.finish("failed", s.code(), format!("Manager exited with {}. Check the manager connection and operation details.", s.code().map_or("a signal".into(), |v| v.to_string()))),
             Err(e) => self.finish("failed", None, e.to_string()),
         }
     }

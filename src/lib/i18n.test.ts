@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
-import { applyLanguage, i18n, languages, operationMessage, operationTitle, resolveLanguage, t } from './i18n'
+import { applyLanguage, i18n, languages, managerUpdateMessage, operationMessage, operationTitle, resolveLanguage, t } from './i18n'
 afterEach(() => applyLanguage('en'))
 it('discovers bundled language files and resolves exact, regional and unsupported preferences', () => {
   expect(languages.map(l => l.code)).toEqual(expect.arrayContaining(['en', 'uz']))
@@ -77,3 +77,16 @@ if (false) {
   // @ts-expect-error Misspelled named keys must fail the build.
   t('catalog.zstd.descripton')
 }
+
+it('shows only translated manager-check messages, never HTTP output, paths, or unknown error text', () => {
+  for (const language of ['en', 'uz']) {
+    applyLanguage(language)
+    const busy = managerUpdateMessage('rateLimited')
+    expect(busy).toBe(t('managers.errors.busy'))
+    for (const raw of ['HTTP 403 API rate limit exceeded for 192.0.2.1', '/Users/private/project stderr stack trace', { message: 'raw exception' }, 'constructor', '__proto__']) {
+      expect(managerUpdateMessage(raw)).toBe(t('managers.errors.unavailable'))
+      expect(managerUpdateMessage(raw)).not.toMatch(/403|192\.0|stderr|stack trace|private|exception/)
+    }
+    for (const code of ['network','timedOut','serviceUnavailable','invalidRelease','installedVersion','packageCheck']) expect(managerUpdateMessage(code)).not.toBe(code)
+  }
+})

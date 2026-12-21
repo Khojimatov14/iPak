@@ -2,7 +2,7 @@
 
 A considered, local-first workspace for your package managers.
 
-[Contribute](CONTRIBUTING.md) · [Add your language](docs/TRANSLATING.md) · [MIT license](LICENSE) · [Support iPak](https://github.com/sponsors/Khojimatov14)
+[Contribute](CONTRIBUTING.md) · [Add a manager](docs/ADDING-MANAGER.md) · [Add your language](docs/TRANSLATING.md) · [MIT license](LICENSE) · [Support iPak](https://github.com/sponsors/Khojimatov14)
 
 **Tauri 2 · Rust · Tokio · React · TypeScript · Tailwind CSS · shadcn/ui · SQLite**
 

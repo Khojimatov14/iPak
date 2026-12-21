@@ -1,0 +1,353 @@
+{
+  "upstream": "https://github.com/simple-icons/simple-icons",
+  "revision": "781ea2f03e98ed37c848e83d76b443eaa0165213",
+  "icons": [
+    {
+      "slug": "ansible",
+      "title": "Ansible",
+      "hex": "EE0000",
+      "source": "https://www.ansible.com/logos"
+    },
+    {
+      "slug": "bun",
+      "title": "Bun",
+      "hex": "000000",
+      "source": "https://bun.sh/press-kit"
+    },
+    {
+      "slug": "caddy",
+      "title": "Caddy",
+      "hex": "1F88C0",
+      "source": "https://caddyserver.com"
+    },
+    {
+      "slug": "cmake",
+      "title": "CMake",
+      "hex": "064F8C",
+      "source": "https://www.kitware.com/platforms/"
+    },
+    {
+      "slug": "curl",
+      "title": "curl",
+      "hex": "073551",
+      "source": "https://curl.haxx.se/logo/"
+    },
+    {
+      "slug": "dart",
+      "title": "Dart",
+      "hex": "0175C2",
+      "source": "https://github.com/dart-lang/site-shared/tree/18458ff440afd3d06f04e5cb871c4c5eda29c9d5/src/_assets/image/dart/logo"
+    },
+    {
+      "slug": "deno",
+      "title": "Deno",
+      "hex": "000000",
+      "source": "https://github.com/denoland/docs/blob/5dee713844c7447f80acd4093caa9d350d80bf36/static/img/logo.svg",
+      "guidelines": "https://deno.com/brand",
+      "license": {
+        "type": "MIT"
+      }
+    },
+    {
+      "slug": "docker",
+      "title": "Docker",
+      "hex": "6172FF",
+      "source": "https://www.docker.com/company/newsroom/media-resources/",
+      "guidelines": "https://www.docker.com/company/newsroom/media-resources/"
+    },
+    {
+      "slug": "ffmpeg",
+      "title": "FFmpeg",
+      "hex": "007808",
+      "source": "https://commons.wikimedia.org/wiki/File:FFmpeg_Logo_new.svg"
+    },
+    {
+      "slug": "firefox",
+      "title": "Firefox",
+      "hex": "FF7139",
+      "source": "https://mozilla.design/firefox/logos-usage/",
+      "guidelines": "https://mozilla.design/firefox/logos-usage/"
+    },
+    {
+      "slug": "fishshell",
+      "title": "fish shell",
+      "hex": "34C534",
+      "source": "https://github.com/fish-shell/fish-site/blob/1364b2e794c9aba7492c8962bae0f7fbe4886317/artwork/ascii%20fish.eps",
+      "license": {
+        "type": "GPL-2.0-only"
+      }
+    },
+    {
+      "slug": "git",
+      "title": "Git",
+      "hex": "F03C2E",
+      "source": "https://git-scm.com/community/logos",
+      "license": {
+        "type": "CC-BY-3.0"
+      }
+    },
+    {
+      "slug": "github",
+      "title": "GitHub",
+      "hex": "181717",
+      "source": "https://github.com/logos",
+      "guidelines": "https://github.com/logos"
+    },
+    {
+      "slug": "gnubash",
+      "title": "GNU Bash",
+      "hex": "4EAA25",
+      "source": "https://github.com/odb/official-bash-logo/tree/61eff022f2dad3c7468f5deb4f06652d15f2c143",
+      "guidelines": "https://github.com/odb/official-bash-logo",
+      "license": {
+        "type": "MIT"
+      }
+    },
+    {
+      "slug": "gnuemacs",
+      "title": "GNU Emacs",
+      "hex": "7F5AB6",
+      "source": "https://git.savannah.gnu.org/cgit/emacs.git/tree/etc/images/icons/hicolor/scalable/apps/emacs.svg",
+      "license": {
+        "type": "GPL-2.0-or-later"
+      }
+    },
+    {
+      "slug": "go",
+      "title": "Go",
+      "hex": "00ADD8",
+      "source": "https://blog.golang.org/go-brand",
+      "guidelines": "https://blog.golang.org/go-brand"
+    },
+    {
+      "slug": "googlechrome",
+      "title": "Google Chrome",
+      "hex": "4285F4",
+      "source": "https://www.google.com/chrome",
+      "guidelines": "https://partnermarketinghub.withgoogle.com/brands/chrome"
+    },
+    {
+      "slug": "helm",
+      "title": "Helm",
+      "hex": "0F1689",
+      "source": "https://helm.sh"
+    },
+    {
+      "slug": "kotlin",
+      "title": "Kotlin",
+      "hex": "7F52FF",
+      "source": "https://www.jetbrains.com/company/brand/logos/",
+      "guidelines": "https://www.jetbrains.com/company/brand/",
+      "aliases": {
+        "loc": {
+          "ko-KR": "코틀린"
+        }
+      }
+    },
+    {
+      "slug": "kubernetes",
+      "title": "Kubernetes",
+      "hex": "326CE5",
+      "source": "https://github.com/kubernetes/kubernetes/tree/cac53883f4714452f3084a22e4be20d042a9df33/logo"
+    },
+    {
+      "slug": "lua",
+      "title": "Lua",
+      "hex": "000080",
+      "source": "https://www.lua.org/images/",
+      "guidelines": "https://www.lua.org/images/"
+    },
+    {
+      "slug": "mariadb",
+      "title": "MariaDB",
+      "hex": "003545",
+      "source": "https://mariadb.com/about-us/logos/",
+      "guidelines": "https://mariadb.com/about-us/logos/"
+    },
+    {
+      "slug": "mongodb",
+      "title": "MongoDB",
+      "hex": "47A248",
+      "source": "https://www.mongodb.com/pressroom"
+    },
+    {
+      "slug": "mysql",
+      "title": "MySQL",
+      "hex": "4479A1",
+      "source": "https://www.mysql.com/about/legal/logos.html",
+      "guidelines": "https://www.mysql.com/about/legal/logos.html"
+    },
+    {
+      "slug": "neovim",
+      "title": "Neovim",
+      "hex": "57A143",
+      "source": "https://neovim.io",
+      "license": {
+        "type": "CC-BY-SA-3.0"
+      }
+    },
+    {
+      "slug": "nginx",
+      "title": "NGINX",
+      "hex": "009639",
+      "source": "https://www.nginx.com/press/",
+      "guidelines": "https://www.nginx.com/press/"
+    },
+    {
+      "slug": "nodedotjs",
+      "title": "Node.js",
+      "hex": "5FA04E",
+      "source": "https://nodejs.org/en/about/branding",
+      "guidelines": "https://nodejs.org/en/about/branding"
+    },
+    {
+      "slug": "npm",
+      "title": "npm",
+      "hex": "CB3837",
+      "source": "https://www.npmjs.com",
+      "guidelines": "https://docs.npmjs.com/policies/logos-and-usage"
+    },
+    {
+      "slug": "openssl",
+      "title": "OpenSSL",
+      "hex": "721412",
+      "source": "https://www.openssl.org"
+    },
+    {
+      "slug": "php",
+      "title": "PHP",
+      "hex": "777BB4",
+      "source": "https://php.net/download-logos.php",
+      "license": {
+        "type": "CC-BY-SA-4.0"
+      }
+    },
+    {
+      "slug": "pnpm",
+      "title": "pnpm",
+      "hex": "F69220",
+      "source": "https://pnpm.io/logos"
+    },
+    {
+      "slug": "poetry",
+      "title": "Poetry",
+      "hex": "60A5FA",
+      "source": "https://python-poetry.org"
+    },
+    {
+      "slug": "postgresql",
+      "title": "PostgreSQL",
+      "hex": "4169E1",
+      "source": "https://wiki.postgresql.org/wiki/Logo",
+      "guidelines": "https://www.postgresql.org/about/policies/trademarks/"
+    },
+    {
+      "slug": "python",
+      "title": "Python",
+      "hex": "3776AB",
+      "source": "https://www.python.org/community/logos/",
+      "guidelines": "https://www.python.org/community/logos/"
+    },
+    {
+      "slug": "redis",
+      "title": "Redis",
+      "hex": "FF4438",
+      "source": "https://redis.io/brand-guidelines",
+      "guidelines": "https://redis.io/brand-guidelines"
+    },
+    {
+      "slug": "ruby",
+      "title": "Ruby",
+      "hex": "CC342D",
+      "source": "https://www.ruby-lang.org/en/about/logo/",
+      "license": {
+        "type": "CC-BY-SA-2.5"
+      }
+    },
+    {
+      "slug": "rust",
+      "title": "Rust",
+      "hex": "000000",
+      "source": "https://www.rust-lang.org",
+      "guidelines": "https://www.rust-lang.org/policies/media-guide",
+      "license": {
+        "type": "CC-BY-SA-4.0"
+      }
+    },
+    {
+      "slug": "sqlite",
+      "title": "SQLite",
+      "hex": "003B57",
+      "source": "https://github.com/sqlite/sqlite/blob/43e862723ec680542ca6f608f9963c0993dd7324/art/sqlite370.eps"
+    },
+    {
+      "slug": "starship",
+      "title": "Starship",
+      "hex": "DD0B78",
+      "source": "https://starship.rs"
+    },
+    {
+      "slug": "swift",
+      "title": "Swift",
+      "hex": "F05138",
+      "source": "https://developer.apple.com/swift/resources/",
+      "guidelines": "https://developer.apple.com/swift/resources/"
+    },
+    {
+      "slug": "terraform",
+      "title": "Terraform",
+      "hex": "844FBA",
+      "source": "https://www.hashicorp.com/brand",
+      "guidelines": "https://www.hashicorp.com/brand"
+    },
+    {
+      "slug": "tmux",
+      "title": "tmux",
+      "hex": "1BB91F",
+      "source": "https://github.com/tmux/tmux/blob/e26356607e38cbb4676a7c91815ae2d5734443c3/logo/tmux-logo-1-color.svg"
+    },
+    {
+      "slug": "uv",
+      "title": "uv",
+      "hex": "DE5FE9",
+      "source": "https://docs.astral.sh/uv/"
+    },
+    {
+      "slug": "vim",
+      "title": "Vim",
+      "hex": "019733",
+      "source": "https://commons.wikimedia.org/wiki/File:Vimlogo.svg"
+    },
+    {
+      "slug": "vlcmediaplayer",
+      "title": "VLC media player",
+      "hex": "FF8800",
+      "source": "https://code.videolan.org/videolan/vlc/-/blob/1ce7f686ee17a028d2d79627ae69f22d905f2e23/extras/package/macosx/asset_sources/vlc_app_icon.svg"
+    },
+    {
+      "slug": "yarn",
+      "title": "Yarn",
+      "hex": "2C8EBB",
+      "source": "https://github.com/yarnpkg/assets/blob/76d30ca2aebed5b73ea8131d972218fb860bd32d/yarn-kitten-circle.svg",
+      "guidelines": "https://github.com/yarnpkg/assets/tree/76d30ca2aebed5b73ea8131d972218fb860bd32d",
+      "license": {
+        "type": "CC-BY-4.0"
+      }
+    },
+    {
+      "slug": "zig",
+      "title": "Zig",
+      "hex": "F7A41D",
+      "source": "https://github.com/ziglang/logo/blob/6446ba8e37a0651da720d8869e1ce9264fa0c0b9/zig-mark.svg",
+      "license": {
+        "type": "CC-BY-SA-4.0"
+      }
+    },
+    {
+      "slug": "zsh",
+      "title": "Zsh",
+      "hex": "F15A24",
+      "source": "https://github.com/Zsh-art/logo/blob/17617f2f6c70c65943a48745c91d997e7561f19d/svg/white_logomark.svg"
+    }
+  ]
+}

@@ -1873,13 +1873,15 @@ dependencies = [
 
 [[package]]
 name = "ipak-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dunce",
+ "futures-util",
  "keyring",
  "libc",
  "reqwest 0.12.28",
  "rusqlite",
+ "semver",
  "serde",
  "serde_json",
  "tempfile",
@@ -1889,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "ipak-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ipak-core",
  "serde",

@@ -7,7 +7,9 @@ Browser preview never executes operations. See [package workspace](PACKAGE-WORKS
 
 Only manager, package identifier, and action cross IPC. Rust reconstructs fixed
 argument arrays, validates identifiers, checks the current OS and resolves the
-manager executable locally. No arbitrary shell script/path/arguments are accepted.
+manager executable locally. Plans and capabilities come from the [adapter registry](ADDING-MANAGER.md);
+the operation engine and authorization helper share those plans. No arbitrary shell
+script/path/arguments are accepted.
 
 | Manager | Install | Remove | Update |
 | --- | --- | --- | --- |
@@ -16,12 +18,17 @@ manager executable locally. No arbitrary shell script/path/arguments are accepte
 | APT | `apt-get -y --no-remove install -- ID` | `apt-get -y remove -- ID` | `apt-get -y --no-remove install --only-upgrade -- ID` |
 | WinGet | `winget.exe install --id ID --exact --disable-interactivity` | `winget.exe uninstall --id ID --exact --disable-interactivity` | `winget.exe upgrade --id ID --exact --disable-interactivity` |
 
+WinGet adds `--source winget` to package changes until the user explicitly accepts
+Microsoft Store source terms. A manager self-update always keeps its explicit
+community-source target. Global pip uses its isolated base Python interpreter and
+never falls back to sudo, `--user`, or an OS-policy override.
+
 One mutation runs at a time, even across multiple windows/IPC requests. The UI
 polls native state every 500 ms. stdout/stderr are read in bounded chunks through
 a bounded channel, with the last 1,200 chunks retained in memory (at most about
 4.9 MB raw output). The product-facing IPC omits terminal output and exit codes; internal bounded
 output is used only to classify progress stages and friendly errors. Progress is indeterminate; package managers do not provide a
-consistent machine-readable percentage. UI activity stores session summaries;
+consistent machine-readable percentage. UI activity stores bounded SQLite summaries;
 logs belong to the latest operation and are not a durable audit database.
 
 Cancellation sends TERM to the Unix process group, waits up to four seconds, then

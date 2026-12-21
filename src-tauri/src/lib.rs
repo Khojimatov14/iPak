@@ -1,10 +1,12 @@
 use tauri::Manager;
-mod manager_links;
 mod native_menu;
 #[tauri::command]
 fn open_manager_install(app: tauri::AppHandle, manager: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
-    let url = manager_links::install_url(&manager)?;
+    let url = ipak_core::managers::by_id(&manager)
+        .ok_or("Unknown package manager")?
+        .metadata()
+        .install_url;
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|_| "Could not open manager installation page".into())
@@ -16,6 +18,34 @@ fn app_update_supported() -> bool {
     return std::env::var_os("APPIMAGE").is_some();
     #[cfg(not(target_os = "linux"))]
     true
+}
+#[tauri::command]
+fn app_update_platform() -> &'static str {
+    std::env::consts::OS
+}
+#[tauri::command]
+fn prepare_app_update(app: tauri::AppHandle, version: String) -> Result<(), String> {
+    ipak_core::app_update_state::prepare(&db_path(&app)?, env!("CARGO_PKG_VERSION"), &version)
+}
+#[tauri::command]
+fn get_app_update_attempt(
+    app: tauri::AppHandle,
+) -> Result<Option<ipak_core::app_update_state::Attempt>, String> {
+    ipak_core::app_update_state::incomplete(&db_path(&app)?, env!("CARGO_PKG_VERSION"))
+}
+#[tauri::command]
+fn clear_app_update_attempt(app: tauri::AppHandle) -> Result<(), String> {
+    ipak_core::app_update_state::clear(&db_path(&app)?)
+}
+#[tauri::command]
+fn open_app_releases(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(
+            "https://github.com/Khojimatov14/iPak/releases/latest",
+            None::<&str>,
+        )
+        .map_err(|_| "Could not open releases".into())
 }
 #[tauri::command]
 fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
@@ -60,8 +90,47 @@ fn set_ui_language(
     native_menu::set_language(&app, &engine.language());
 }
 #[tauri::command]
-async fn get_dashboard() -> Result<ipak_core::Dashboard, String> {
-    Ok(ipak_core::dashboard().await)
+async fn get_dashboard(app: tauri::AppHandle) -> Result<ipak_core::Dashboard, String> {
+    Ok(ipak_core::dashboard_with_store(store_enabled(&app)?).await)
+}
+fn store_enabled(app: &tauri::AppHandle) -> Result<bool, String> {
+    if !cfg!(windows) {
+        return Ok(false);
+    }
+    Ok(ipak_core::windows_store::load(&db_path(app)?)?
+        == ipak_core::windows_store::Decision::Accepted)
+}
+#[tauri::command]
+fn get_windows_store_status(
+    app: tauri::AppHandle,
+) -> Result<ipak_core::windows_store::Status, String> {
+    Ok(ipak_core::windows_store::Status {
+        supported: cfg!(windows),
+        decision: if cfg!(windows) {
+            ipak_core::windows_store::load(&db_path(&app)?)?
+        } else {
+            ipak_core::windows_store::Decision::Unknown
+        },
+    })
+}
+#[tauri::command]
+async fn set_windows_store_consent(
+    app: tauri::AppHandle,
+    consent: tauri::State<'_, ipak_core::windows_store::Consent>,
+    accept: bool,
+) -> Result<ipak_core::windows_store::Status, String> {
+    let decision = consent.choose(&db_path(&app)?, accept).await?;
+    Ok(ipak_core::windows_store::Status {
+        supported: true,
+        decision,
+    })
+}
+#[tauri::command]
+fn open_windows_store_terms(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(ipak_core::windows_store::TERMS_URL, None::<&str>)
+        .map_err(|_| "Could not open Microsoft Store terms".into())
 }
 fn db_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     app.path()
@@ -118,10 +187,11 @@ async fn get_updates(
 }
 #[tauri::command]
 async fn start_operation(
+    app: tauri::AppHandle,
     engine: tauri::State<'_, ipak_core::operations::Engine>,
     request: ipak_core::operations::Request,
 ) -> Result<u64, String> {
-    engine.start(request)
+    engine.start_with_store(request, store_enabled(&app)?)
 }
 #[tauri::command]
 fn get_operation(
@@ -226,8 +296,10 @@ fn disconnect_project(
     projects.disconnect(&id, &engine)
 }
 #[tauri::command]
-async fn get_global_pip(outdated: Option<bool>) -> Result<ipak_core::pip::GlobalPip, String> {
-    ipak_core::pip::inspect(outdated.unwrap_or(true)).await
+async fn get_global_pip(
+    outdated: Option<bool>,
+) -> Result<ipak_core::managers::pip::GlobalPip, String> {
+    ipak_core::managers::pip::inspect(outdated.unwrap_or(true)).await
 }
 #[tauri::command]
 async fn get_manager_updates() -> Result<Vec<ipak_core::manager_updates::ManagerUpdate>, String> {
@@ -264,9 +336,18 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(ipak_core::operations::Engine::default())
         .manage(ipak_core::catalog::Catalog::new())
+        .manage(ipak_core::windows_store::Consent::default())
         .invoke_handler(tauri::generate_handler![
             open_manager_install,
+            get_windows_store_status,
+            set_windows_store_consent,
+            open_windows_store_terms,
             app_update_supported,
+            app_update_platform,
+            prepare_app_update,
+            get_app_update_attempt,
+            clear_app_update_attempt,
+            open_app_releases,
             open_sponsor_page,
             open_translation_guide,
             set_ui_language,

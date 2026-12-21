@@ -1,6 +1,8 @@
 //! Global pip uses an installed base interpreter, independently of selected projects.
+use super::runtime::ReadCommand;
+use super::{mutation, Adapter, AdapterFuture, Capabilities, Context, Metadata, Scope};
 use crate::{
-    operations::{Action, Engine, Request},
+    operations::{Action, Request},
     projects::{read_packages, validate_name, Package},
 };
 use serde::Serialize;
@@ -61,7 +63,7 @@ pub async fn inspect(outdated: bool) -> Result<GlobalPip, String> {
         .find(|p| p.name.eq_ignore_ascii_case("pip"))
         .map(|p| p.version.clone())
         .ok_or("pip is not installed for the detected global Python.")?;
-    let python_version = crate::output(&python, &["-I", "--version"]).await?;
+    let python_version = super::runtime::output(&python, &["-I", "--version"]).await?;
     let (outdated, issue) = if outdated {
         match read_packages(&python, true).await {
             Ok(p) => (p, None),
@@ -79,7 +81,7 @@ pub async fn inspect(outdated: bool) -> Result<GlobalPip, String> {
         issue,
     })
 }
-pub(crate) fn arguments(action: Action, name: &str) -> Result<Vec<String>, String> {
+fn arguments(action: Action, name: &str) -> Result<Vec<String>, String> {
     validate_name(name)?;
     if action == Action::ManagerUpdate && name != "pip" {
         return Err("Only pip can be updated as this manager.".into());
@@ -114,30 +116,97 @@ pub(crate) fn arguments(action: Action, name: &str) -> Result<Vec<String>, Strin
     args.extend(["--".into(), name.into()]);
     Ok(args)
 }
-pub fn start(engine: &Engine, request: Request) -> Result<u64, String> {
-    let python = global_python().ok_or("Global Python was not found.")?;
-    let args = arguments(request.action, &request.package)?;
-    engine.launch(request, python, args)
+async fn manager() -> crate::Manager {
+    let mut manager = META.status();
+    match inspect(false).await {
+        Ok(pip) => {
+            manager.available = true;
+            manager.version = Some(format!("pip {} · {}", pip.version, pip.python_version));
+            manager.package_count = pip.packages.len();
+        }
+        Err(error) => manager.error = Some(error),
+    }
+    manager
 }
 
-pub async fn manager() -> crate::Manager {
-    match inspect(false).await {
-        Ok(pip) => crate::Manager {
-            id: "pip".into(),
-            name: "pip".into(),
-            available: true,
-            version: Some(format!("pip {} · {}", pip.version, pip.python_version)),
-            package_count: pip.packages.len(),
-            error: None,
-        },
-        Err(error) => crate::Manager {
-            id: "pip".into(),
-            name: "pip".into(),
-            available: false,
-            version: None,
-            package_count: 0,
-            error: Some(error),
-        },
+pub struct Pip;
+static META: Metadata = Metadata {
+    id: "pip",
+    name: "pip",
+    binary: "python",
+    platforms: &["macos", "linux", "windows"],
+    install_url: "https://pip.pypa.io/en/stable/installation/",
+    capabilities: Capabilities {
+        search: false,
+        ..Capabilities::SYSTEM
+    },
+    scope: Scope::GlobalPython,
+};
+impl Adapter for Pip {
+    fn metadata(&self) -> &'static Metadata {
+        &META
+    }
+    fn inventory_command(&self, _: Context) -> ReadCommand {
+        ReadCommand::new(
+            "python",
+            super::strings(&[
+                "-I",
+                "-m",
+                "pip",
+                "--isolated",
+                "--disable-pip-version-check",
+                "list",
+                "--format=json",
+            ]),
+        )
+        .inventory()
+    }
+    fn parse_inventory(&self, text: &str) -> Result<Vec<crate::InstalledPackage>, String> {
+        let packages: Vec<Package> =
+            serde_json::from_str(text).map_err(|_| "Unrecognized pip inventory")?;
+        Ok(packages
+            .iter()
+            .map(|p| super::installed("pip", &p.name, &p.version))
+            .collect())
+    }
+    fn search_commands(&self, _: &str) -> Vec<ReadCommand> {
+        vec![]
+    }
+    fn parse_search(&self, _: &str, _: &str) -> Result<Vec<crate::catalog::Package>, String> {
+        Err("Global pip uses its dedicated interpreter workspace".into())
+    }
+    fn updates_command(&self) -> Option<ReadCommand> {
+        None
+    }
+    fn parse_updates(&self, _: &str) -> Result<Vec<crate::catalog::Update>, String> {
+        Err("Global pip updates use the selected interpreter inventory".into())
+    }
+    fn plan(&self, request: &Request, _: Context) -> Result<crate::OperationPlan, String> {
+        Ok(mutation(
+            "python",
+            arguments(request.action, &request.package)?,
+            false,
+        ))
+    }
+    fn environment(&self) -> super::EnvironmentPolicy {
+        super::EnvironmentPolicy {
+            unset_prefixes: &["PIP_", "PYTHON"],
+            unset_keys: &["VIRTUAL_ENV", "__PYVENV_LAUNCHER__"],
+            ..super::EnvironmentPolicy::default()
+        }
+    }
+    fn resolve_command(&self, binary: &str) -> Option<PathBuf> {
+        if binary == "python" {
+            global_python()
+        } else {
+            None
+        }
+    }
+    fn detect<'a>(
+        &'a self,
+        _: Context,
+    ) -> AdapterFuture<'a, (crate::Manager, Vec<crate::InstalledPackage>)> {
+        Box::pin(async { (manager().await, vec![]) })
     }
 }
 
