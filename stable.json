@@ -1,23 +1,23 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "notes": "A new iPak release is ready. See GitHub Releases for the full release notes.",
-  "pub_date": "2026-12-21T14:03:20.156Z",
+  "pub_date": "2026-12-22T12:14:05.138Z",
   "platforms": {
     "darwin-x86_64": {
-      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.1/iPak_0.1.1_macos-intel.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeFpQRmgxSnNaTHgrVVVoLzdTVElKU3ZEOUpkSldHb09nZEtpb2lCNGU0cnNkWUZiR3UxaWRNMjhQQzM5WkhPV3dBUG1kY0tGSkdKdEJwS0VGVk1nTmdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODYxNjIyCWZpbGU6aVBhay5hcHAudGFyLmd6CXZlcnNpb246MC4xLjEKaHcvVitGTHB3WVQvK0xpNTNzc1ZNMC81aENMWnMzVG5YUkdBeFlrS0JTREltbGJkcUs1SVFpdzExNW9venh6VmIyMzJOYTNaVDVhRkp2eGxvTGVHQlE9PQo="
+      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.2/iPak_0.1.2_macos-intel.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeFM0SmM3ZVZzZk5zVXFTYUxJamJFL0JoS3RSTWtnbER4ODgzOWw4R2E0RFBSbnNlOGwrc3hNRm1VTGRVY2FVZXpOTzRENyt0aytIZWVRZTltcWt6VlFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTQwOTc4CWZpbGU6aVBhay5hcHAudGFyLmd6CXZlcnNpb246MC4xLjIKcHNKQXRpcUVQc1R4SXU0ODNVNUdLRVpYUTkzUHg4WUtqSGpMVm5aelhpTTdkRUtMcC9kU2Q4T2VFOHRMNW1HZ3JzK08wejdIUkd0K2t3L0t0NzlQRFE9PQo="
     },
     "darwin-aarch64": {
-      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.1/iPak_0.1.1_macos-apple-silicon.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeFhUaXBvNTdJWUxFcHBhU2Q1RXA2N3Jwd1Zpa1l6enY4UjZuRmhIRElTeW5wRS95NGxCeXlKMzVlRjYrQTgxRXFQaDFydU9kZE01bE5MOWxyOUVOR0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODYxNTc5CWZpbGU6aVBhay5hcHAudGFyLmd6CXZlcnNpb246MC4xLjEKb292STUzdHFmb2NaMXNxdTdhbFNQVGMzMFk0Q0FrdEdnVGNyWWQwdDVwM1NhNFVtdkNzbEpVelYyakVOR2Q3eE1keXU0YXgybU1UR3JpUU56YjVCQXc9PQo="
+      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.2/iPak_0.1.2_macos-apple-silicon.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeFJlQjNKdW9sazR4Nm5rR095UnAvWUs5NUhsV2duYXFYTmc3aEZ2WEZIUVBxUDJrUXJpd1VXelJ1ZW5ZY2NOODNBVXNhbGxobkNYTS8wTVpSemI2cUEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTQxNDUyCWZpbGU6aVBhay5hcHAudGFyLmd6CXZlcnNpb246MC4xLjIKK0V5bDlzWmhJTkROc0NHTnJ5WE41aEVqeElrRXhNeU5ETVJ6UGJ3RkdhbTdrZzJrRWpJMXAxZ09QRkhJNzBld2hpbEhoR2tNNHdYVE5tUmRvT3JWRGc9PQo="
     },
     "windows-x86_64": {
-      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.1/iPak_0.1.1_windows-x64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeGJaRTErazh6UktqNnZjcUhRVUJGeFdyS0t6RUlhUmxJaFNyTzRnekdKMnRYN0JGWDZzZGtrMVlCOXI0UEhTWmNFRDdCdmpDa0VlVU0rV29ySnNFR3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODYxNTEwCWZpbGU6aVBha18wLjEuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjEKcWxiT3BtSU80a2FlNVRvSWw5Ykw1bVVudUpaWEN2T0R0ZmRMeEpMU2FIcXRJL3VQRDFlREZPVnVwQ25HbmFnYjluY21UMk84MklqdWgwaVBpYzlIQWc9PQo="
+      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.2/iPak_0.1.2_windows-x64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeFQ5MXdJMzF6cTFSVzFZZkgxT29ZUGhXNk9TaDVrY3U3anJQMWM2azNQWXRSU3VWTVVQSm1Kbld5MjRVcXVQU1RFRi92MGRHajZTQTRNMUk5bEdjcmdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTQwODQ0CWZpbGU6aVBha18wLjEuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjIKYVpXV3I5cFI3OWdDaHRETkVVM1J6VDJVOU5SRThHZW53S1lpOEZJLzhieXhhQm1qTjg2dll6WDdEMlo0Yi82VU5HQnJ1ZjFVQlRGWVloNExnSXBBQkE9PQo="
     },
     "linux-x86_64": {
-      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.1/iPak_0.1.1_linux-x64.AppImage",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeGFOVVVGcGNiV2ZMQW9JSktJbXcyREtEUlUxdy8vMHlLZlpCdWxlTnBpSVdOYzVMQi9ZU0FkZy8zd0E3SDIxTGpmUHdtcXduYVlvbkhLb3NGYUppU2dnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODYxNTMyCWZpbGU6aVBha18wLjEuMV9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMS4xClovbFp1QWtLTklMQ2dRNllVcFM5L3pHcFhCenNsTGo3L1YvVzJXQU5pLzVlVEVIQkx2TkhsODlEYzNwbWhZSE1hTTFYOS9Fbkg0SEFvbVNyb2szQ0FRPT0K"
+      "url": "https://github.com/Khojimatov14/iPak/releases/download/desktop-v0.1.2/iPak_0.1.2_linux-x64.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRYjhIR1FDQkNBeGJSaUJFNTRhZklIaU1TWTNDMXpvUE9LeGkzODdUc3dvcmNnNHE2QzVmcDFjVGhnM0pSa0NDMGx3d3JUNmliUnIybk5OeGpFSFZsNG5FZnpKdjhQbHdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTQwODc5CWZpbGU6aVBha18wLjEuMl9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMS4yCjEyMXpSQ2ZXODhnVGRlVElXbk9nNXdHRStMdmpDSzltc29ySFNscGF3OFZjRTNTME1IUVN4OVJUOHVlYStQYWNyWlMwMHhiUEZzTFA4Zzg3TWYzcEFRPT0K"
     }
   }
 }
