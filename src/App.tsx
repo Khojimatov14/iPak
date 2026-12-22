@@ -154,7 +154,7 @@ export default function App() {
       </main><footer className="statusbar"><span><span className={`status-dot ${connected.length ? 'online' : ''}`} />{t("statusbar.connectedCount", { count: connected.length })}<span className="footer-separator">|</span>{isDesktop ? t("statusbar.localDevice") : t("statusbar.preview")}</span><span><LockKeyhole size={11} />{platformName(dashboard.platform)} · {archName(dashboard.platform, dashboard.arch)}<span className="footer-separator">|</span>iPak</span></footer></div>
     {operations.operation && operations.operation.id !== dismissed && <OperationProgress managerLabel={managerName(operations.operation.request.manager, dashboard.managers)} operation={operations.operation} onCancel={operations.cancel} onDismiss={() => setDismissed(operations.operation!.id)} />}
     <WindowsStorePrompt store={windowsStore} blocked={operations.active || starting !== null || appUpdate.active} />
-    <WorkspaceSettings storeSettings={<WindowsStoreSettings store={windowsStore} blocked={operations.active || starting !== null || appUpdate.active} />} open={settings} onOpenChange={setSettings} preferences={preferences} onChange={changePreference} onMessage={setToast} />
+    <WorkspaceSettings storeSettings={<WindowsStoreSettings onReview={() => setSettings(false)} store={windowsStore} blocked={operations.active || starting !== null || appUpdate.active} />} open={settings} onOpenChange={setSettings} preferences={preferences} onChange={changePreference} onMessage={setToast} />
     {toast && <div className="toast" role="status"><span>{toast}</span><button aria-label={t("notifications.dismissLabel")} onClick={() => setToast('')}><X size={14} /></button></div>}
   </div>
 }

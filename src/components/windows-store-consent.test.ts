@@ -107,3 +107,13 @@ it('defers the first-launch dialog while an existing package operation is active
     expect(mocks.choose).not.toHaveBeenCalled()
   } finally { await act(async () => root.unmount()); host.remove() }
 })
+it('notifies Settings before opening the review prompt', async () => {
+  const events: string[] = []
+  const store = { windows: true, status: { supported: true, decision: 'declined' }, pending: false, error: false, review: () => events.push('review') } as unknown as Parameters<typeof WindowsStoreSettings>[0]['store']
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host)
+  try {
+    await act(async () => root.render(createElement(WindowsStoreSettings, { store, onReview: () => events.push('close-settings') })))
+    await act(async () => button('Review and enable Microsoft Store').click())
+    expect(events).toEqual(['close-settings', 'review'])
+  } finally { await act(async () => root.unmount()); host.remove() }
+})
