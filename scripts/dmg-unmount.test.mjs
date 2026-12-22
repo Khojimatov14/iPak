@@ -57,3 +57,17 @@ test('changed or ambiguous upstream helpers must be reviewed, not silently patch
   assert.throws(()=>resilientDmgScript('changed upstream script'),/Unsupported/)
   assert.throws(()=>resilientDmgScript(fixture()+fixture()),/Unsupported/)
 })
+
+test('the shipping helper is patched before the only DMG creation stage', async () => {
+  const { readFileSync } = await import('node:fs')
+  const upstream = readFileSync('scripts/vendor/create-dmg/bundle_dmg.sh','utf8')
+  const patched = resilientDmgScript(upstream)
+  assert.equal(spawnSync('bash',['-n'],{input:patched,encoding:'utf8'}).status,0)
+  assert.match(patched,/hdiutil detach -force "\$1"/)
+  const workflow = readFileSync('.github/workflows/desktop-beta.yml','utf8')
+  assert.equal((workflow.match(/bundles: app\n/g)||[]).length,2)
+  assert.doesNotMatch(workflow,/bundles: app,dmg/)
+  const styling = readFileSync('scripts/style-dmg.mjs','utf8')
+  assert.match(styling,/resilientDmgScript\(upstream\)/)
+  assert.match(styling,/\['verify',/)
+})

@@ -27,9 +27,9 @@ Keep a secure independent backup of the original signing key. Losing it prevents
 
 The bundle has no `licenseFile` installer prompt. MIT metadata and the bundled LICENSE remain. No claim that downloading constitutes a separate agreement is added.
 
-The PNG background is generated from `scripts/dmg-background.swift` using AppKit. DMG icon positions and the 720×440 window are defined in tauri.conf.json. `TAURI_BUNDLER_DMG_IGNORE_CI=true` is required in macOS release builds because normal CI mode skips the Finder layout and background. A layout failure should be fixed rather than silently publishing a plain DMG.
+The PNG background is generated from `scripts/dmg-background.swift` using AppKit. DMG icon positions and the 720×440 window are defined in tauri.conf.json. The release workflow builds the signed app and updater archive with Tauri, then creates the styled DMG separately. A layout failure should be fixed rather than silently publishing a plain DMG.
 
-`node scripts/style-dmg.mjs <macOS-target>` reapplies this layout using Tauri's generated create-dmg tool with explicit 156px icon canvases (approximately 144px visible artwork) and 13px labels. The installer workflow runs it before checksumming. For a local DMG build, run it after `pnpm tauri build --target <macOS-target> --bundles app,dmg`. The background has no white cards behind the icons. The arrow and icon positions share a centerline 240px from the top. `--preview` on the Swift generator renders a separate alignment proof with icons; those icons are never painted into the shipping background.
+`node scripts/style-dmg.mjs <macOS-target>` creates this layout using the pinned Tauri create-dmg tool in `scripts/vendor/create-dmg` with explicit 156px icon canvases (approximately 144px visible artwork) and 13px labels. The installer workflow runs it before checksumming. For a local DMG build, run it after `pnpm tauri build --target <macOS-target> --bundles app`. The background has no white cards behind the icons. The arrow and icon positions share a centerline 240px from the top. `--preview` on the Swift generator renders a separate alignment proof with icons; those icons are never painted into the shipping background.
 
 If macOS reports `Resource busy` while unmounting the styled installer image,
 `scripts/dmg-unmount.mjs` gives create-dmg five attempts instead of three. The

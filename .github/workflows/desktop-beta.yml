@@ -20,12 +20,12 @@ jobs:
           - platform: macos-intel
             os: macos-15-intel
             target: x86_64-apple-darwin
-            bundles: app,dmg
+            bundles: app
           # Building on Intel avoids the hosted ARM capacity queue. Rust/Clang cross-compile the ARM binary.
           - platform: macos-apple-silicon
             os: macos-15-intel
             target: aarch64-apple-darwin
-            bundles: app,dmg
+            bundles: app
           - platform: windows-x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -81,8 +81,6 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # CI otherwise skips Finder layout/background, producing a plain DMG.
-          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
         run: pnpm tauri build --target '${{ matrix.target }}' --bundles '${{ matrix.bundles }}' -- --locked
       - name: Verify macOS signature and binary architecture
         if: runner.os == 'macOS'
@@ -96,7 +94,7 @@ jobs:
           expected_arch=x86_64
           if [[ "$RELEASE_TARGET" == aarch64-* ]]; then expected_arch=arm64; fi
           lipo "$app_bundle/Contents/MacOS/ipak-desktop" -verify_arch "$expected_arch"
-      - name: Apply explicit macOS installer icon sizing
+      - name: Create styled macOS installer with resilient unmount
         if: runner.os == 'macOS'
         run: node scripts/style-dmg.mjs '${{ matrix.target }}'
       - name: Collect and checksum installers
