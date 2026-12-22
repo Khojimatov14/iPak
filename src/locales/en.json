@@ -139,7 +139,7 @@
   "errors.inventoryRefresh": "Your package inventory could not be refreshed.",
   "errors.managerInventory": "Package inventory is unavailable.",
   "errors.managerInventoryNamed": "{{name}} could not read your installed packages. Refresh its connection before making changes.",
-  "errors.openBrowser": "Could not open the browser. Visit github.com/Khojimatov14/iPak/issues.",
+  "errors.openBrowser": "Could not open the browser. Visit github.com/ipak-dev/iPak/issues.",
   "errors.operationCancel": "Could not stop yet. Please try again.",
   "errors.operationStart": "This change could not start. Check the manager connection and try again.",
   "errors.operationStatus": "The package operation status could not be read. Please try again.",

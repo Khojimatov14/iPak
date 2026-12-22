@@ -28,7 +28,7 @@ NSColor(calibratedRed: 0.81, green: 0.78, blue: 0.87, alpha: 0.7).setFill()
 NSBezierPath(rect: NSRect(x: 44, y: 82, width: 632, height: 1)).fill()
 text("After copying, open iPak from Applications.", 45, 52, 12, muted, .medium)
 text("Free & open source", 45, 24, 10, muted)
-text("github.com/Khojimatov14/iPak", 510, 24, 10, muted)
+text("github.com/ipak-dev/iPak", 510, 24, 10, muted)
 // Optional alignment proof: icons are drawn only into a separate preview output.
 // The shipping background always leaves these regions completely empty.
 if CommandLine.arguments.contains("--preview") {

@@ -11,7 +11,7 @@ export function createUpdateManifest(version, directory, date = new Date().toISO
     if (!fs.existsSync(path.join(directory, name))) throw Error(`Missing updater: ${name}`)
     const signature = fs.readFileSync(path.join(directory, name + '.sig'), 'utf8').trim()
     if (signature.length < 40 || !/^[A-Za-z0-9+/=]+$/.test(signature)) throw Error(`Invalid signature format: ${name}`)
-    platforms[target] = { url: `https://github.com/Khojimatov14/iPak/releases/download/desktop-v${version}/${name}`, signature }
+    platforms[target] = { url: `https://github.com/ipak-dev/iPak/releases/download/desktop-v${version}/${name}`, signature }
   }
   return { version, notes: 'A new iPak release is ready. See GitHub Releases for the full release notes.', pub_date: date, platforms }
 }

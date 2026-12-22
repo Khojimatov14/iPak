@@ -139,7 +139,7 @@
   "errors.inventoryRefresh": "Paketlar röyxatini yangilab bölmadi.",
   "errors.managerInventory": "Paketlar röyxatini olib bölmadi.",
   "errors.managerInventoryNamed": "{{name}} örnatilgan paketlarni öqiy olmadi. Özgarişdan oldin ulanişini yangilang.",
-  "errors.openBrowser": "Brauzer oçilmadi. github.com/Khojimatov14/iPak/issues manziliga kiring.",
+  "errors.openBrowser": "Brauzer oçilmadi. github.com/ipak-dev/iPak/issues manziliga kiring.",
   "errors.operationCancel": "Hozirça töxtatib bölmadi. Qayta urining.",
   "errors.operationStart": "Amalni boşlab bölmadi. Menejer ulanişini tekşirib, qayta urining.",
   "errors.operationStatus": "Paket amali holatini öqib bölmadi. Qayta urining.",

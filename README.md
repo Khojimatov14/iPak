@@ -52,7 +52,7 @@ and [system authorization](docs/AUTHORIZATION.md).
 
 The old CLI and its release remain archived:
 
-- [Branch: archive/go-cli-2026-12-17](https://github.com/Khojimatov14/iPak/tree/archive/go-cli-2026-12-17)
+- [Branch: archive/go-cli-2026-12-17](https://github.com/ipak-dev/iPak/tree/archive/go-cli-2026-12-17)
 - Tag: `archive-go-cli-2026-12-17`
 
 Historical CLI releases are separate from this desktop rewrite; they are not GUI installers.
@@ -109,7 +109,7 @@ Discover offers a broader selection of common tools from each supported manager'
 
 ### Desktop installers
 
-**[Download the latest published iPak release](https://github.com/Khojimatov14/iPak/releases)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
+**[Download the latest published iPak release](https://github.com/ipak-dev/iPak/releases)** — macOS Intel/Apple Silicon, Windows x64 and Linux x64.
 
 Desktop release preparation is documented in [BETA-RELEASE.md](docs/BETA-RELEASE.md). Run **Actions → Desktop installers → Run workflow** to build both macOS DMGs, Windows x64 Setup, and Linux x64 DEB/AppImage. All build jobs must succeed before five verified installers and SHA-256 checksums are attached to a **draft release** (prerelease only for beta versions). Publication is a separate review step. The installers are not Apple-notarized or Windows publisher signed; see its release notes before downloading or sharing.
 
@@ -120,7 +120,7 @@ Use **Settings → Report a problem** (or its translated label) to open the publ
 The macOS build has an ad-hoc signature and has not been notarized by Apple. macOS may
 show “Apple could not verify iPak is free of malware.” Before allowing it, confirm
 you downloaded the matching Intel or Apple Silicon DMG from this repository's
-[desktop release](https://github.com/Khojimatov14/iPak/releases)
+[desktop release](https://github.com/ipak-dev/iPak/releases)
 and compare its SHA-256 with the attached `SHA256SUMS.txt`.
 
 1. In the DMG, copy **iPak** into **Applications**, then launch that copy.
@@ -135,7 +135,7 @@ parol yoki Touch ID bilan tasdiqlang, söng **Open / Открыть** ni bosing.
 
 Follow this only for a copy whose source you trust. If the message says the app
 **will damage your computer**, is **damaged**, or a checksum differs, stop and
-[report the problem](https://github.com/Khojimatov14/iPak/issues/new?template=bug-report.yml).
+[report the problem](https://github.com/ipak-dev/iPak/issues/new?template=bug-report.yml).
 On an organization-managed Mac, an administrator may restrict this option.
 [Apple's opening instructions](https://support.apple.com/en-us/102445).
 
@@ -155,3 +155,10 @@ manager catalogs keep their source language.
 Code, translations and documentation are available under [MIT](LICENSE). Dependencies
 and packages controlled by iPak retain their own licenses. See [CONTRIBUTING.md](CONTRIBUTING.md),
 [community conduct](CODE_OF_CONDUCT.md) and [contributors](CONTRIBUTORS.md).
+
+## Code signing policy
+
+Windows publisher signing is being prepared; releases through 0.1.2 are unsigned.
+See the [Code signing policy](docs/CODE-SIGNING.md), [privacy information](PRIVACY.md)
+and [SignPath setup](docs/SIGNPATH-SETUP.md). Tauri updater signatures are separate
+from Windows publisher signing.

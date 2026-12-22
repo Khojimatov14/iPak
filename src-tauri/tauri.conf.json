@@ -67,7 +67,7 @@
       }
     },
     "publisher": "Khojimatov14",
-    "homepage": "https://github.com/Khojimatov14/iPak",
+    "homepage": "https://github.com/ipak-dev/iPak",
     "license": "MIT",
     "resources": {
       "../LICENSE": "LICENSE"
@@ -78,7 +78,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM1ODAxMDA4OTA3MUYwMUIKUldRYjhIR1FDQkNBeGZFZzkxK2V4MDFKYVJURlBxV1JPK2ZOZlBRci9jbjlzMU9IKzN1M2M4ekwK",
       "endpoints": [
-        "https://raw.githubusercontent.com/Khojimatov14/iPak/update-feed/stable.json"
+        "https://raw.githubusercontent.com/ipak-dev/iPak/update-feed/stable.json"
       ],
       "windows": {
         "installMode": "passive"

@@ -9,7 +9,7 @@ pub fn report_url(version: &str, os: &str, arch: &str) -> String {
         ("linux", "aarch64") => "Linux (ARM64)",
         _ => "Other",
     };
-    let mut url = reqwest::Url::parse("https://github.com/Khojimatov14/iPak/issues/new").unwrap();
+    let mut url = reqwest::Url::parse("https://github.com/ipak-dev/iPak/issues/new").unwrap();
     url.query_pairs_mut()
         .append_pair("template", "bug-report.yml")
         .append_pair("version", version)
@@ -29,7 +29,7 @@ mod tests {
         ] {
             let url = reqwest::Url::parse(&report_url("0.1.0-beta.1", os, arch)).unwrap();
             assert_eq!(url.host_str(), Some("github.com"));
-            assert_eq!(url.path(), "/Khojimatov14/iPak/issues/new");
+            assert_eq!(url.path(), "/ipak-dev/iPak/issues/new");
             let fields = url
                 .query_pairs()
                 .collect::<std::collections::HashMap<_, _>>();

@@ -36,14 +36,14 @@ export async function openManagerInstall(manager: string): Promise<void> {
 
 export async function reportIssue(): Promise<void> {
   if (isDesktop) return invoke('open_issue_report')
-  window.open('https://github.com/Khojimatov14/iPak/issues/new?template=bug-report.yml', '_blank', 'noopener,noreferrer')
+  window.open('https://github.com/ipak-dev/iPak/issues/new?template=bug-report.yml', '_blank', 'noopener,noreferrer')
 }
 
 export async function setNativeLanguage(language: string): Promise<void> { if (isDesktop) await invoke('set_ui_language', { language }) }
 
 export async function openTranslationGuide(): Promise<void> {
   if (isDesktop) return invoke('open_translation_guide')
-  window.open('https://github.com/Khojimatov14/iPak/blob/main/docs/TRANSLATING.md', '_blank', 'noopener,noreferrer')
+  window.open('https://github.com/ipak-dev/iPak/blob/main/docs/TRANSLATING.md', '_blank', 'noopener,noreferrer')
 }
 
 export interface WindowsStoreStatus { supported: boolean; decision: 'unknown' | 'declined' | 'accepted' }
@@ -61,5 +61,5 @@ export async function openWindowsStoreTerms(): Promise<void> {
 
 export async function openAppReleases(): Promise<void> {
   if (isDesktop) return invoke('open_app_releases')
-  window.open('https://github.com/Khojimatov14/iPak/releases/latest', '_blank', 'noopener,noreferrer')
+  window.open('https://github.com/ipak-dev/iPak/releases/latest', '_blank', 'noopener,noreferrer')
 }

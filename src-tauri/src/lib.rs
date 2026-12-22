@@ -42,7 +42,7 @@ fn open_app_releases(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
         .open_url(
-            "https://github.com/Khojimatov14/iPak/releases/latest",
+            "https://github.com/ipak-dev/iPak/releases/latest",
             None::<&str>,
         )
         .map_err(|_| "Could not open releases".into())
@@ -56,7 +56,7 @@ fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
         std::env::consts::ARCH,
     );
     app.opener().open_url(url, None::<&str>).map_err(|_| {
-        "Could not open your browser. Visit github.com/Khojimatov14/iPak/issues.".into()
+        "Could not open your browser. Visit github.com/ipak-dev/iPak/issues.".into()
     })
 }
 #[tauri::command]
@@ -71,7 +71,7 @@ fn open_translation_guide(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
         .open_url(
-            "https://github.com/Khojimatov14/iPak/blob/main/docs/TRANSLATING.md",
+            "https://github.com/ipak-dev/iPak/blob/main/docs/TRANSLATING.md",
             None::<&str>,
         )
         .map_err(|_| "Could not open translation guide".into())

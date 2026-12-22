@@ -1,6 +1,6 @@
 import { parseReleaseVersion, compareReleaseVersions } from './release-version.mjs'
 import { execFileSync } from 'node:child_process'
-const repository = 'Khojimatov14/iPak'
+const repository = 'ipak-dev/iPak'
 const tag = process.env.RELEASE_TAG
 if (!tag?.startsWith('desktop-v')) throw Error('Expected desktop release tag')
 const version = tag.slice('desktop-v'.length)
