@@ -1,16 +1,41 @@
 name: Desktop installers
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'desktop-v*'
 permissions:
   contents: read
 concurrency:
-  group: desktop-installers-${{ github.ref }}
+  group: desktop-installers
   cancel-in-progress: false
 jobs:
+  prepare:
+    name: Check release eligibility
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check existing release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main || { echo 'Start release builds from main'; exit 1; }
+          node scripts/validate-beta.mjs
+          tag="desktop-v$(node -p 'require("./package.json").version')"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate > "$RUNNER_TEMP/ipak-releases.json"
+          published=$(jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag and .draft == false)] | length' "$RUNNER_TEMP/ipak-releases.json")
+          if [[ "$published" != 0 ]]; then
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+            echo "$tag is already published. Skipping installers." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+          fi
   build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+
     name: Build (${{ matrix.platform }})
     timeout-minutes: 90
     strategy:
