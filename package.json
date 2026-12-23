@@ -26,7 +26,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^27.2.13",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-i18next": "^18.0.3",
