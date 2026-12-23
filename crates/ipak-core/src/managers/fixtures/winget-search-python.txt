@@ -1,0 +1,63 @@
+Name                    Id                                     Version          Match
+-----------------------------------------------------------------------------------------------
+Anaconda3               Anaconda.Anaconda3                     2026.07-1        Command: python
+Miniconda3              Anaconda.Miniconda3                    py314_26.10.0-0  Command: python
+Mambaforge              CondaForge.Mambaforge                  24.11.0-1        Command: python
+Mambaforge-pypy3        CondaForge.Mambaforge.PyPy3            24.11.0-1        Command: python
+Miniforge3              CondaForge.Miniforge3                  26.11.0-0        Command: python
+Miniforge-pypy3         CondaForge.Miniforge3.PyPy3            24.11.0-1        Command: python
+Python Launcher         Python.Launcher                        3.15.3           Command: python
+Python Install Manager  Python.PythonInstallManager            26.5.240.0       Command: python
+Python 2                Python.Python.2                        2.7.18150        Command: python
+Python 3.0              Python.Python.3.0                      3.0.1            Command: python
+Python 3.10             Python.Python.3.10                     3.10.11          Command: python
+Python 3.11             Python.Python.3.11                     3.11.9           Command: python
+Python 3.12             Python.Python.3.12                     3.12.10          Command: python
+Python 3.13             Python.Python.3.13                     3.13.17          Command: python
+Python 3.14             Python.Python.3.14                     3.14.11          Command: python
+Python 3.1              Python.Python.3.1                      3.1.4            Command: python
+Python 3.2              Python.Python.3.2                      3.2.5            Command: python
+Python 3.3              Python.Python.3.3                      3.3.5            Command: python
+Python 3.4              Python.Python.3.4                      3.4.4            Command: python
+Python 3.5              Python.Python.3.5                      3.5.4            Command: python
+Python 3.6              Python.Python.3.6                      3.6.8            Command: python
+Python 3.7              Python.Python.3.7                      3.7.9            Command: python
+Python 3.8              Python.Python.3.8                      3.8.10           Command: python
+Python 3.9              Python.Python.3.9                      3.9.13           Command: python
+Python 3.15             Python.Python.3.15                     3.15.3           Command: python
+BPMN-RPA Studio         1IC.BPMN-RPAStudio                     28.0.0           Tag: python
+MessyFileOrganizer      4ngel2769.MessyOrganizer               1.0.0            Tag: python
+WingetCreate GUI        7gxycn08.WinGetCreateGui               1.1              Tag: python
+VideoKidnapper          AES256Afro.VideoKidnapper              1.10.0           Tag: python
+Thonny                  AivarAnnamaa.Thonny                    5.0.1            Tag: python
+NPTE                    Anakin-bb8.NPTE                        1.0.6.0          Tag: python
+doccmd                  adamtheturtle.doccmd                   2026.12.14       Tag: python
+literalizer-cli         adamtheturtle.literalizer-cli          2026.11.25       Tag: python
+btText                  adkurz.btText                          1.3.3            Tag: python
+Dbmate                  amacneil.dbmate                        2.39.0           Tag: python
+Corkscrew Updater       androidWG.Corkscrew                    1.1.0            Tag: python
+Ruff                    astral-sh.ruff                         0.17.8           Tag: python
+Bookworm                BlindPandasTeam.Bookworm               2026.2           Tag: python
+Braillify               Braillify.Braillify                    2.2.0            Tag: python
+Comprobot               badluma.Comprobot                      3.0.0            Tag: python
+CP Editor               CPEditor.CPEditor                      7.1.2            Tag: python
+Trust My Msix!          Chill-Astro.TMM                        3.14.1.7         Tag: python
+pympress                Cimbali.pympress                       1.8.6            Tag: python
+Sourcetrail 64-bit      CoatiSoftware.Sourcetrail              2021.4.19        Tag: python
+海龟编辑器              Codemao.TurtleEditor.1                 1.8.9            Tag: python
+海龟编辑器 2.0          Codemao.TurtleEditor.2                 2.7.6            Tag: python
+Cojudge                 Cojudge.Cojudge                        0.16.0           Tag: python
+chaiNNer                chaiNNer-org.chaiNNer                  0.25.1           Tag: python
+Certbot                 EFF.Certbot                            2.9.0            Tag: python
+EditPlus                ES-Computing.EditPlus                  6.1.780.0        Tag: python
+SUMO                    EclipseFoundation.SUMO                 1.29.0           Tag: python
+SUMO Extra              EclipseFoundation.SUMO.Extra           1.29.0           Tag: python
+Premiere Companion      Ephraem.PremiereCompanion              1.2.0            Tag: python
+Endgame: Singularity    EvilMrHenrySoftware.EndgameSingularity 1.1              Tag: python
+QR Code Generator       edpaz.QRCodeGenerator                  1.0.0            Tag: python
+LibreHardwareMonitorCLI effeect.LibreHardwareMonitorCLI        0.3.0-prerelease Tag: python
+NWWS-RS                 FahrenheitResearch.NWWS-RS             0.1.1            Tag: python
+EyesAndEars             FediMust.EyesAndEars                   2.7              Tag: python
+Got Your Back           GAM-Team.GotYourBack                   1.97             Tag: python
+gam                     GAM-Team.gam                           7.57.02          Tag: python
+<additional entries truncated due to result limit>

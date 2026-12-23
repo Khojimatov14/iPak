@@ -55,9 +55,9 @@ fn open_issue_report(app: tauri::AppHandle) -> Result<(), String> {
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
-    app.opener().open_url(url, None::<&str>).map_err(|_| {
-        "Could not open your browser. Visit github.com/ipak-dev/iPak/issues.".into()
-    })
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| "Could not open your browser. Visit github.com/ipak-dev/iPak/issues.".into())
 }
 #[tauri::command]
 fn open_sponsor_page(app: tauri::AppHandle) -> Result<(), String> {

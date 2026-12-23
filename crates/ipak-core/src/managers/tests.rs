@@ -400,3 +400,70 @@ async fn catalog_batches_keep_partial_winget_success_but_report_total_failure_an
     fixture.empty(winget.updates_command().unwrap());
     assert!(updates(winget, &fixture).await.unwrap().is_empty());
 }
+
+#[test]
+fn winget_recorded_searches_keep_match_columns_out_of_versions() {
+    let cases = [
+        (
+            "python",
+            include_str!("fixtures/winget-search-python.txt"),
+            "Python.Python.3.12",
+            "3.12.10",
+        ),
+        (
+            "Python",
+            include_str!("fixtures/winget-search-Python-upper.txt"),
+            "Python.Python.3.12",
+            "3.12.10",
+        ),
+        (
+            "python 3.12",
+            include_str!("fixtures/winget-search-python-3.12.txt"),
+            "Python.Python.3.12",
+            "3.12.10",
+        ),
+        (
+            "node",
+            include_str!("fixtures/winget-search-node.txt"),
+            "OpenJS.NodeJS.10",
+            "10.24.1",
+        ),
+        (
+            "nodejs",
+            include_str!("fixtures/winget-search-nodejs.txt"),
+            "OpenJS.NodeJS",
+            "26.12.1",
+        ),
+        (
+            "7zip",
+            include_str!("fixtures/winget-search-7zip.txt"),
+            "7zip.7zip",
+            "26.06",
+        ),
+        (
+            "c++",
+            include_str!("fixtures/winget-search-cpp.txt"),
+            "BrechtSanders.WinLibs.MCF.UCRT",
+            "16.2.0-14.0.0-r3",
+        ),
+    ];
+    for (query, text, id, version) in cases {
+        let rows = adapter("winget").parse_search(text, query).unwrap();
+        let item = rows.iter().find(|p| p.package == id).expect(query);
+        assert_eq!(item.version.as_deref(), Some(version), "{query}");
+        assert!(rows
+            .iter()
+            .all(|p| !p.version.as_ref().unwrap().contains(' ')));
+        if query == "python" {
+            assert_eq!(item.name, "Python 3.12");
+            assert_eq!(item.description, "Python.Python.3.12");
+            assert!(rows.iter().any(|p| p.package == "Python.Python.3.13"));
+        }
+    }
+}
+
+#[test]
+fn winget_unreadable_rows_are_errors_not_empty_catalogs() {
+    assert!(adapter("winget").parse_search(
+        "Name        Id                 Version\n--------------------------------------\nPython 3.12 Python.Python.3.12 \n", "python").is_err());
+}

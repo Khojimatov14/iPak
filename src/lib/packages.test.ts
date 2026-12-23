@@ -9,3 +9,10 @@ describe('package actions', () => {
   it('does not confuse a versioned formula with a different unversioned package', () => { expect(findInstalled({ manager: 'homebrew', package: 'python' }, [{ id: 'x', manager: 'homebrew', name: 'python@3.13', version: '3.13' }])).toBeUndefined() })
   it('recognizes unique APT architecture qualifiers without mixing architectures', () => { const inventory = [{ id: 'x', manager: 'apt', name: 'libfoo:amd64', version: '1.0' }]; expect(findInstalled({ manager: 'apt', package: 'libfoo' }, inventory)?.name).toBe('libfoo:amd64'); expect(findInstalled({ manager: 'apt', package: 'libfoo:arm64' }, inventory)).toBeUndefined(); expect(findUpdate({ manager: 'apt', package: 'libfoo:arm64' }, [{ manager: 'apt', package: 'libfoo:amd64', installedVersion: '1.0', availableVersion: '2.0' }])).toBeUndefined() })
 })
+
+it('keeps independently installed WinGet versions qualified by their full IDs', () => {
+  const installed = [{ id: 'winget:Python.Python.3.13', name: 'Python.Python.3.13', manager: 'winget', version: '3.13.1' }]
+  const updates = [{ manager: 'winget', package: 'Python.Python.3.13', installedVersion: '3.13.1', availableVersion: '3.13.2' }]
+  expect(packageAction({ manager: 'winget', package: 'Python.Python.3.12' }, installed, updates)).toBe('install')
+  expect(packageAction({ manager: 'winget', package: 'Python.Python.3.13' }, installed, updates)).toBe('update')
+})

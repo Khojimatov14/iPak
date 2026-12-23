@@ -37,4 +37,27 @@ Respect each tool's own lockfiles and environment rules. Disconnecting a project
 must leave its files and environments untouched. These are planned features,
 not capabilities offered by the current app.
 
+## Future API Studio
+
+Add an optional local API workspace after the package-management core is stable.
+This is a planned feature, with no cloud account required.
+
+1. **HTTP MVP** — Compose GET, POST, PUT, PATCH and DELETE requests with query
+   parameters, headers and JSON bodies. Show response status, headers, body,
+   duration and errors. Support Basic, Bearer and API key authentication.
+2. **Collections and environments** — Organize requests into folders, save
+   history with a configurable limit, and support variables for development,
+   staging and production. Import a documented subset of Postman Collection
+   v2.1 with clear warnings for unsupported fields.
+3. **Testing** — Add response assertions and ordered collection runs with
+   cancellation and results. Evaluate a sandbox before supporting scripts.
+4. **Advanced protocols** — Evaluate GraphQL, WebSocket and OpenAPI import
+   after the HTTP workflow is stable.
+
+Use the Rust core for HTTP execution, React/TypeScript for the UI and SQLite
+for local non-secret data. Store credentials in the OS credential store,
+redact secrets from history and exports, and make TLS verification the default.
+Keep request execution explicit, validate destinations and redirects, and test
+timeouts, cancellation, secret handling and cross-platform behavior.
+
 No fake success states: unfinished operations remain explicit, unavailable features.

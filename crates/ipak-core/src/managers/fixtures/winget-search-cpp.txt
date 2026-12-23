@@ -1,0 +1,63 @@
+Name                                                   Id                                           Version                 Match
+----------------------------------------------------------------------------------------------------------------------------------------
+WinLibs (MCF threads, UCRT runtime)                    BrechtSanders.WinLibs.MCF.UCRT               16.2.0-14.0.0-r3        Command: c++
+WinLibs (POSIX threads, MSVCRT runtime)                BrechtSanders.WinLibs.POSIX.MSVCRT           16.2.0-14.0.0-r3        Command: c++
+WinLibs (POSIX threads, MSVCRT runtime, LLVM included) BrechtSanders.WinLibs.POSIX.MSVCRT.LLVM      16.2.0-23.1.3-14.0.0-r3 Command: c++
+WinLibs (POSIX threads, UCRT runtime)                  BrechtSanders.WinLibs.POSIX.UCRT             16.2.0-14.0.0-r3        Command: c++
+WinLibs (POSIX threads, UCRT runtime, LLVM included)   BrechtSanders.WinLibs.POSIX.UCRT.LLVM        16.2.0-23.1.3-14.0.0-r3 Command: c++
+LLVM MinGW (MSVCRT runtime)                            MartinStorsjo.LLVM-MinGW.MSVCRT              23.1.8-20261215         Command: c++
+LLVM MinGW (UCRT runtime)                              MartinStorsjo.LLVM-MinGW.UCRT                23.1.8-20261215         Command: c++
+Arduino IDE RC                                         ArduinoSA.IDE.rc                             2.0.0-rc9.3             Tag: c++
+Arduino IDE                                            ArduinoSA.IDE.stable                         2.3.11                  Tag: c++
+build2                                                 build2.build2.MinGW                          0.18.1                  Tag: c++
+CP Editor                                              CPEditor.CPEditor                            7.1.2                   Tag: c++
+Ccache                                                 Ccache.Ccache                                4.14.4                  Tag: c++
+Code::Blocks                                           CodeBlocks.CodeBlocks                        25.03                   Tag: c++
+Code::Blocks with MinGW                                CodeBlocks.CodeBlocks.MinGW                  25.03                   Tag: c++
+CodeLite                                               CodeLite.CodeLite                            17.0.0                  Tag: c++
+Cppcheck                                               Cppcheck.Cppcheck                            2.23.0                  Tag: c++
+innoextract                                            dscharrer.innoextract                        1.9                     Tag: c++
+EditPlus                                               ES-Computing.EditPlus                        6.1.780.0               Tag: c++
+Embarcadero Dev-C++                                    Embarcadero.Dev-C++                          6.3                     Tag: c++
+Conan Package Manager                                  JFrog.Conan                                  2.36.0                  Tag: c++
+CLion                                                  JetBrains.CLion                              2026.3.2                Tag: c++
+CLion (EAP)                                            JetBrains.CLion.EAP                          263.7307.35             Tag: c++
+LLVM                                                   LLVM.LLVM                                    23.1.7                  Tag: c++
+Mach                                                   MachFramework.Mach                           1.1.0                   Tag: c++
+Microsoft Visual C++ 2015 UWP Runtime Package          Microsoft.VCLibs.14                          14.0.33519.0            Tag: c++
+Microsoft Visual C++ 2015 UWP Desktop Runtime Package  Microsoft.VCLibs.Desktop.14                  14.0.33728.0            Tag: c++
+Microsoft Visual C++ 2012 Redistributable (x64)        Microsoft.VCRedist.2012.x64                  11.0.61030.0            Tag: c++
+Microsoft Visual C++ 2012 Redistributable (x86)        Microsoft.VCRedist.2012.x86                  11.0.61030.0            Tag: c++
+Microsoft Visual C++ 2013 Redistributable (x64)        Microsoft.VCRedist.2013.x64                  12.0.40664.0            Tag: c++
+Microsoft Visual C++ 2013 Redistributable (x86)        Microsoft.VCRedist.2013.x86                  12.0.40664.0            Tag: c++
+Microsoft Visual C++ v14 Redistributable (x64)         Microsoft.VCRedist.2015+.x64                 14.52.37029.0           Tag: c++
+Microsoft Visual C++ v14 Redistributable (x86)         Microsoft.VCRedist.2015+.x86                 14.52.37029.0           Tag: c++
+Visual Studio BuildTools 2017                          Microsoft.VisualStudio.2017.BuildTools       15.9.87                 Tag: c++
+Visual Studio Enterprise 2017                          Microsoft.VisualStudio.2017.Enterprise       15.9.87                 Tag: c++
+Visual Studio BuildTools 2019                          Microsoft.VisualStudio.2019.BuildTools       16.11.65                Tag: c++
+Visual Studio Enterprise 2019                          Microsoft.VisualStudio.2019.Enterprise       16.11.65                Tag: c++
+Visual Studio Professional 2019                        Microsoft.VisualStudio.2019.Professional     16.11.65                Tag: c++
+Visual Studio BuildTools 2022                          Microsoft.VisualStudio.2022.BuildTools       17.14.47                Tag: c++
+Visual Studio Community 2022                           Microsoft.VisualStudio.2022.Community        17.14.47                Tag: c++
+Visual Studio Enterprise 2022                          Microsoft.VisualStudio.2022.Enterprise       17.14.47                Tag: c++
+Visual Studio Professional 2022                        Microsoft.VisualStudio.2022.Professional     17.14.47                Tag: c++
+Visual Studio BuildTools 2026                          Microsoft.VisualStudio.BuildTools            18.13.2                 Tag: c++
+Visual Studio Community 2026                           Microsoft.VisualStudio.Community             18.13.2                 Tag: c++
+Visual Studio Community 2026 Insiders                  Microsoft.VisualStudio.Community.Insiders    18.14.12515.351         Tag: c++
+Visual Studio Enterprise 2026                          Microsoft.VisualStudio.Enterprise            18.13.2                 Tag: c++
+Visual Studio Enterprise 2026 Insiders                 Microsoft.VisualStudio.Enterprise.Insiders   18.14.12515.351         Tag: c++
+Visual Studio Professional 2026                        Microsoft.VisualStudio.Professional          18.13.2                 Tag: c++
+Visual Studio Professional 2026 Insiders               Microsoft.VisualStudio.Professional.Insiders 18.14.12504.191         Tag: c++
+neofetch-win                                           nepnep.neofetch-win                          1.3.1                   Tag: c++
+Dev-C++                                                Orwell.Dev-C++                               5.11                    Tag: c++
+FramePro                                               PureDevSoftware.FramePro                     1.12.1.0                Tag: c++
+MemPro                                                 PureDevSoftware.MemPro                       1.12.0.0                Tag: c++
+CrossWorks for ARM                                     Rowley.CrossWorks                            4.8                     Tag: c++
+Red Panda C++                                          RoyQu.RedPanda-C++                           3.5                     Tag: c++
+SWIG                                                   SWIG.SWIG                                    4.5.1                   Tag: c++
+Universal Ctags                                        UniversalCtags.Ctags                         6.1.0                   Tag: c++
+Universal Ctags                                        UniversalCtags.Ctags.Nightly                 2022.12.14              Tag: c++
+MoonViewer                                             zsyg.MoonViewer                              1.2                     Tag: c++
+build2                                                 build2.build2.MSVC                           0.18.1                  Tag: c++
+Odin Programming Language                              odin-lang.Odin                               dev-2026-12             Tag: c++
+<additional entries truncated due to result limit>
