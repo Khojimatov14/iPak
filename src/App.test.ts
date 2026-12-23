@@ -5,13 +5,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import { dashboardSnapshots, catalogSnapshots, updateSnapshots } from './lib/package-snapshots'
 import type { Operation } from './lib/types'
-const mocks = vi.hoisted(() => ({ start: vi.fn(), support: vi.fn(async () => {}), current: null as Operation | null, inventoryCount: 1, inventoryFails: false }))
+const mocks = vi.hoisted(() => ({ start: vi.fn(), support: vi.fn(async () => {}), current: null as Operation | null, inventoryCount: 1, inventoryFails: false, searchFails: false }))
 vi.mock('./lib/bridge', () => ({
   supportProject: mocks.support,
   setNativeLanguage: vi.fn(async () => {}), isDesktop: true, defaultPreferences: { theme: 'dark', compact: false, reduceMotion: false }, platformName: () => 'macOS', archName: () => 'Intel',
   getDashboard: async () => { if (mocks.inventoryFails) throw Error('offline'); return ({ platform: 'macos', arch: 'x86_64', scannedAt: 1, managers: [{ id: 'macports', name: 'MacPorts', available: true, version: '2.12', packageCount: mocks.inventoryCount, error: null }], packages: Array.from({ length: mocks.inventoryCount }, (_, i) => ({ id: i ? `macports:pkg-${i}` : 'macports:jq', name: i ? `pkg-${i}` : 'jq', manager: 'macports', version: '1.7.1' })) }) },
   getPreferences: async () => ({ theme: 'dark', compact: false, reduceMotion: false }), savePreferences: vi.fn(),
-  searchPackages: async () => ({ packages: [{ id: 'macports:jq', package: 'jq', name: 'jq', manager: 'macports', description: 'JSON tools', category: 'sysutils', version: '1.8.2' }, { id: 'macports:ffmpeg', package: 'ffmpeg', name: 'ffmpeg', manager: 'macports', description: 'Media tools', category: 'multimedia', version: '8' }], issues: [], truncated: false }),
+  searchPackages: async () => mocks.searchFails ? ({ packages: [], issues: [{ manager: 'macports', message: 'raw command exit 42' }], truncated: false }) : ({ packages: [{ id: 'macports:jq', package: 'jq', name: 'jq', manager: 'macports', description: 'JSON tools', category: 'sysutils', version: '1.8.2' }, { id: 'macports:ffmpeg', package: 'ffmpeg', name: 'ffmpeg', manager: 'macports', description: 'Media tools', category: 'multimedia', version: '8' }], issues: [], truncated: false }),
   getUpdates: async () => ({ packages: [{ manager: 'macports', package: 'jq', installedVersion: '1.7.1', availableVersion: '1.8.2' }], issues: [], checkedManagers: ['macports'] }),
   startOperation: mocks.start, getOperation: async () => mocks.current, cancelOperation: vi.fn(), getAdminSession: async () => false, revokeAdminSession: vi.fn(), forgetAdministratorPassword: vi.fn(),
 }))
@@ -76,4 +76,18 @@ it('keeps installed rows on a failed refresh and does not claim the scan succeed
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Activity"]')!.click())
     expect(host.querySelector('.activity-list')).toBeNull()
   } finally { mocks.inventoryFails = false; await act(async () => root.unmount()); vi.useRealTimers() }
+})
+
+it('shows a friendly incomplete search instead of no matches on manager failure', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); vi.useFakeTimers(); mocks.searchFails = true
+  const host = document.createElement('div'); const root = createRoot(host)
+  try {
+    await act(async () => root.render(createElement(App)))
+    await act(async () => { await vi.advanceTimersByTimeAsync(20) })
+    expect(host.textContent).toContain('Search could not be completed')
+    expect(host.textContent).not.toContain('Nothing here just yet')
+    expect(host.textContent).not.toContain('Try another package name')
+    expect(host.textContent).not.toContain('raw command exit 42')
+    expect(host.querySelector('pre,code')).toBeNull()
+  } finally { mocks.searchFails = false; await act(async () => root.unmount()); vi.useRealTimers() }
 })

@@ -290,6 +290,8 @@
   "python.packages.filterPlaceholder": "Filter packages…",
   "search.allManagers": "All managers",
   "search.clear": "Clear search",
+  "search.empty.incompleteTitle": "Search could not be completed",
+  "search.empty.incompleteDescription": "Check the manager connection and try again.",
   "search.empty.connectManager": "Connect a package manager to discover your tools.",
   "search.empty.noMatches": "Try another package name or choose a different manager.",
   "search.empty.noPins": "No pinned packages in these results.",

@@ -1,0 +1,63 @@
+Name                                        Id                                    Version       Match
+----------------------------------------------------------------------------------------------------------------------------------
+Node.js 10                                  OpenJS.NodeJS.10                      10.24.1       Command: node
+Node.js 12                                  OpenJS.NodeJS.12                      12.22.12      Command: node
+Node.js 14                                  OpenJS.NodeJS.14                      14.21.3       Command: node
+Node.js 15                                  OpenJS.NodeJS.15                      15.14.0       Command: node
+Node.js 16                                  OpenJS.NodeJS.16                      16.20.2       Command: node
+Node.js 17                                  OpenJS.NodeJS.17                      17.9.1        Command: node
+Node.js 18                                  OpenJS.NodeJS.18                      18.20.8       Command: node
+Node.js 19                                  OpenJS.NodeJS.19                      19.9.0        Command: node
+Node.js 20                                  OpenJS.NodeJS.20                      20.20.2       Command: node
+Node.js 21                                  OpenJS.NodeJS.21                      21.7.3        Command: node
+Node.js 22                                  OpenJS.NodeJS.22                      22.24.0       Command: node
+Node.js 23                                  OpenJS.NodeJS.23                      23.11.0       Command: node
+Node.js                                     OpenJS.NodeJS                         26.12.1       Command: node
+Node.js 4                                   OpenJS.NodeJS.4                       4.8.7         Command: node
+Node.js 6                                   OpenJS.NodeJS.6                       6.17.0        Command: node
+Node.js 7                                   OpenJS.NodeJS.7                       7.1.0         Command: node
+Node.js 8                                   OpenJS.NodeJS.8                       8.11.3        Command: node
+Node.js (LTS)                               OpenJS.NodeJS.LTS                     26.15.1       Command: node
+Volta                                       Volta.Volta                           2.0.2         Command: node
+Node.js 24                                  OpenJS.NodeJS.24                      24.22.3       Command: node
+NVM for Windows                             AuthorSoftware.NVMWindows             2.1.0         Tag: node
+NVM for Windows                             CoreyButler.NVMforWindows             1.2.2         Tag: node
+cv4pve-node-protect                         Corsinvest.cv4pve.nodeprotect         2.2.0         Tag: node
+chaiNNer                                    chaiNNer-org.chaiNNer                 0.25.1        Tag: node
+Project Manager                             cuteyuchen.ProjectManager             1.11.0        Tag: node
+Geth                                        Ethereum.geth                         1.17.12       Tag: node
+Grid                                        Ethereum.grid                         1.6.2         Tag: node
+Open Video Downloader                       jely2002.youtube-dl-gui               3.2.1         Tag: node
+RunJS                                       lukehaas.RunJS                        4.1.0         Tag: node
+pnpm                                        pnpm.pnpm                             12.30.1       Tag: node
+pnpm Preview                                pnpm.pnpm.preview                     9.0.0-alpha.4 Tag: node
+Yank Note                                   purocean.YankNote                     3.93.1        Tag: node
+Fast Node Manager                           Schniz.fnm                            1.39.0        Tag: node
+YouTube Music                               th-ch.YouTubeMusic                    3.12.1        Tag: node
+Noderr Micronode                            Noderr.Micronode                      1.1.12        Tag: node
+GitNodes                                    AndreaBozzo.GitNodes                  0.2.0         
+Corda Node Explorer                         corda.node-explorer                   0.1.2         
+EleSync                                     darknodebros.EleSync                  1.17.0        
+TinyClips                                   JanOdegard.TinyClips                  0.0.11        
+NodemailerApp                               nodemailer.nodemailer                 1.0.16        
+PrintNode                                   PrintNode.PrintNode                   4.29.8        
+Renode                                      Renode.Renode                         1.16.0        
+Trading Paints                              Rhinode.TradingPaints                 2.0.37        
+WALLNODE                                    Wallnode.Wallnode                     1.2.6         
+Anode                                       skulitom.Anode                        0.11.5        
+Folkomaten                                  JanOdegard.Folkomaten                 1.0.0         
+AIS                                         Anode1.AIS                            0.3.48        
+FDS                                         QraftNodeKyoto.fds                    0.8.1         
+Swarm Desktop                               Ethersphere.Swarm-Desktop             0.56.4        Moniker: swarm, p2p, node, storage
+Codium                                      Alex313031.Codium                     1.93.1.24277  Tag: nodejs
+YTDownloader                                aandrew-me.ytDownloader               4.3.0         Tag: nodejs
+DiscordBotClient                            aiko-chan-ai.DiscordBotClient         3.10.7        Tag: nodejs
+Dbmate                                      amacneil.dbmate                       2.39.0        Tag: nodejs
+Markdownify                                 amitmerchant1990.electron-markdownify 1.2.0         Tag: nodejs
+Braillify                                   Braillify.Braillify                   2.2.0         Tag: nodejs
+CodeLite                                    CodeLite.CodeLite                     17.0.0        Tag: nodejs
+DDEV                                        DDEVFoundation.DDEV                   1.25.6        Tag: nodejs
+Lando - Pushbutton Development Environments Lando.Lando                           3.27.0        Tag: nodejs
+Laragon                                     LeNgocKhoa.Laragon                    8.11.0        Tag: nodejs
+Pulse SMS                                   MapleMedia.PulseSMS                   4.5.3         Tag: nodejs
+<additional entries truncated due to result limit>

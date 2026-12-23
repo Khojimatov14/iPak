@@ -290,6 +290,8 @@
   "python.packages.filterPlaceholder": "Paketlarni saralaş…",
   "search.allManagers": "Barça menejerlar",
   "search.clear": "Qidiruvni tozalaş",
+  "search.empty.incompleteTitle": "Qidiruvni yakunlab bölmadi",
+  "search.empty.incompleteDescription": "Paket menejeri ulanişini tekşiring va qayta urinib köring.",
   "search.empty.connectManager": "Vositalarni topiş uçun paket menejerini ulang.",
   "search.empty.noMatches": "Boşqa paket nomini yozing yoki boşqa menejerni tanlang.",
   "search.empty.noPins": "Bu natijalarda saqlangan paketlar yöq.",

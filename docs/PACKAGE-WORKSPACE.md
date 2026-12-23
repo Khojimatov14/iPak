@@ -28,7 +28,9 @@ acceptance, repository refresh or package mutation is performed by a search.
 - Homebrew: formula name/description search; featured formula info uses JSON.
 - APT: `apt-cache search --names-only` with escaped literal search terms.
 - WinGet: read-only source search with exact IDs from validated English table
-  columns. Unsupported locales or truncated IDs are not guessed. Source agreements
+  columns, including optional Match/Source boundaries. Search ranking considers display
+  names and complete native IDs; separately installable version IDs remain distinct.
+  Unreadable nonempty tables are errors. Unsupported locales or truncated IDs are not guessed. Source agreements
   must already have been accepted outside this read-only search flow.
 
 Catalog freshness follows the manager's current indexes. MacPorts selfupdate and
@@ -57,3 +59,10 @@ catalog and reads actual featured entries/update state. E2E checks cover compact
 list rows at 1440/1024px, disabled browser mutations, preview filters/settings, and
 absence of review/terminal views. Browser previews use labeled sample data; real
 catalogs and changes are available in the desktop app.
+
+On Windows, the ignored read-only integration test
+`live_windows_winget_searches_preserve_names_and_versioned_ids` exercises the
+native catalog service with Python, versioned Python, Node.js, 7-Zip and C++
+queries. Run it explicitly with an existing WinGet source; it never accepts
+source agreements or installs/removes packages. Recorded WinGet output also
+covers these queries in the ordinary adapter test suite.

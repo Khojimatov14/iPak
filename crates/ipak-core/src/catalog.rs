@@ -87,6 +87,7 @@ impl Catalog {
             .await
             .map_err(|_| "Catalog service is unavailable")?;
         let mut tasks = vec![];
+        let mut report = SearchReport::default();
         for adapter in managers::for_os(std::env::consts::OS)
             .filter(|adapter| adapter.metadata().capabilities.search)
         {
@@ -100,25 +101,23 @@ impl Catalog {
                 ));
             }
         }
-        let mut report = SearchReport::default();
+        if tasks.is_empty() && !manager.is_empty() {
+            report.issues.push(Issue {
+                manager: manager.clone(),
+                message: "The selected package manager is unavailable. Check its connection and try again.".into(),
+            });
+        }
         for (kind, task) in tasks {
             match task.await {
                 Ok(Ok(mut items)) => {
-                    items.sort_by_key(|p| (p.package.to_lowercase() != query.to_lowercase(), p.package.len(), p.package.to_lowercase()));
+                    items.sort_by_key(|p| search_rank(p, &query));
                     if items.len() > 60 { report.truncated = true; }
                     report.packages.extend(items.into_iter().take(60));
                 }
                 _ => report.issues.push(Issue { manager: kind.id.into(), message: format!("{} catalog could not be searched. Try again after checking the manager connection.", kind.name) }),
             }
         }
-        report.packages.sort_by_key(|p| {
-            (
-                p.package.to_lowercase() != query.to_lowercase(),
-                p.package.len(),
-                p.package.to_lowercase(),
-                p.manager.clone(),
-            )
-        });
+        report.packages.sort_by_key(|p| search_rank(p, &query));
         if report.packages.len() > 120 {
             report.packages.truncate(120);
             report.truncated = true;
@@ -160,6 +159,73 @@ impl Catalog {
         report
     }
 }
+// Rank display names and native identifiers without changing package identity.
+fn search_rank(
+    package: &Package,
+    query: &str,
+) -> (u8, bool, std::cmp::Reverse<Vec<u32>>, usize, String, String) {
+    fn compact(value: &str) -> String {
+        value
+            .to_lowercase()
+            .chars()
+            .filter(|c| !" ._-".contains(*c))
+            .collect()
+    }
+    let query = query.to_lowercase();
+    let name = package.name.to_lowercase();
+    let id = package.package.to_lowercase();
+    let compact_query = compact(&query);
+    let word_prefix = |value: &str| {
+        value
+            .strip_prefix(&query)
+            .is_some_and(|suffix| suffix.chars().next().is_some_and(|c| !c.is_alphanumeric()))
+    };
+    let rank = if query.is_empty() || name == query || id == query {
+        0
+    } else if compact(&name) == compact_query || compact(&id) == compact_query {
+        1
+    } else if word_prefix(&name) || word_prefix(&id) {
+        2
+    } else if name.starts_with(&query)
+        || id.starts_with(&query)
+        || compact(&name).starts_with(&compact_query)
+        || compact(&id).starts_with(&compact_query)
+    {
+        3
+    } else if name.contains(&query) || id.contains(&query) {
+        4
+    } else if compact(&name).contains(&compact_query) || compact(&id).contains(&compact_query) {
+        5
+    } else {
+        6
+    };
+    // Only compare numeric suffixes of the same display-name family. The native
+    // IDs remain distinct and continue to qualify every operation.
+    let version = name.rsplit_once(' ').and_then(|(family, suffix)| {
+        if compact(family) != compact_query {
+            return None;
+        }
+        suffix
+            .split('.')
+            .map(|part| {
+                if !part.is_empty() && part.bytes().all(|c| c.is_ascii_digit()) {
+                    part.parse::<u32>().ok()
+                } else {
+                    None
+                }
+            })
+            .collect::<Option<Vec<_>>>()
+    });
+    (
+        rank,
+        version.is_none(),
+        std::cmp::Reverse(version.unwrap_or_default()),
+        package.package.len(),
+        id,
+        package.manager.clone(),
+    )
+}
+
 fn validate_query(query: &str) -> Result<(), String> {
     if query.len() > 80
         || (!query.is_empty() && query.chars().count() < 2)
@@ -186,6 +252,40 @@ mod tests {
         }
         assert!(validate_query(&"x".repeat(81)).is_err());
     }
+    #[test]
+    fn relevance_uses_names_and_ids_without_merging_versions() {
+        let make = |id: &str, name: &str| Package {
+            id: format!("winget:{id}"),
+            package: id.into(),
+            name: name.into(),
+            manager: "winget".into(),
+            description: String::new(),
+            version: None,
+            category: "Development".into(),
+        };
+        let python = make("Python.Python.3.12", "Python 3.12");
+        let other = make("Python.Python.3.13", "Python 3.13");
+        let tagged = make("A.Tool", "Unrelated tool");
+        for query in ["python", "Python", "python 3.12", "Python.Python.3.12"] {
+            assert!(search_rank(&python, query) < search_rank(&tagged, query));
+        }
+        assert!(search_rank(&python, "python 3.12") < search_rank(&other, "python 3.12"));
+        assert!(search_rank(&other, "python") < search_rank(&python, "python"));
+        assert!(
+            search_rank(&python, "python")
+                < search_rank(&make("Python.Launcher", "Python Launcher"), "python")
+        );
+        assert!(search_rank(&make("7zip.7zip", "7-Zip"), "7zip") < search_rank(&tagged, "7zip"));
+        assert!(
+            search_rank(&make("OpenJS.NodeJS", "Node.js"), "nodejs")
+                < search_rank(&tagged, "nodejs")
+        );
+        assert_ne!(python.id, other.id);
+        assert!(
+            search_rank(&make("OpenJS.NodeJS.10", "Node.js 10"), "node")
+                < search_rank(&make("Noderr.Micronode", "Noderr Micronode"), "node")
+        );
+    }
     #[tokio::test]
     async fn unsupported_catalogs_are_rejected_before_executing_any_adapter() {
         let service = Catalog::new();
@@ -197,6 +297,40 @@ mod tests {
             .search("pip".into(), Some("pip".into()))
             .await
             .is_err());
+    }
+    #[cfg(target_os = "windows")]
+    #[tokio::test]
+    #[ignore = "requires an installed WinGet catalog; read-only integration"]
+    async fn live_windows_winget_searches_preserve_names_and_versioned_ids() {
+        let service = Catalog::new();
+        for (query, expected) in [
+            ("python", "Python.Python.3.12"),
+            ("Python", "Python.Python.3.12"),
+            ("python 3.12", "Python.Python.3.12"),
+            ("node", "OpenJS.NodeJS.10"),
+            ("nodejs", "OpenJS.NodeJS"),
+            ("7zip", "7zip.7zip"),
+        ] {
+            let report = service
+                .search(query.into(), Some("winget".into()))
+                .await
+                .unwrap();
+            assert!(report.issues.is_empty(), "{query}: {:?}", report.issues);
+            assert!(
+                report.packages.iter().any(|p| p.package == expected),
+                "{query}"
+            );
+            if query == "python 3.12" {
+                assert_eq!(report.packages[0].package, expected);
+                assert_eq!(report.packages[0].name, "Python 3.12");
+            }
+        }
+        let report = service
+            .search("c++".into(), Some("winget".into()))
+            .await
+            .unwrap();
+        assert!(report.issues.is_empty());
+        assert!(!report.packages.is_empty());
     }
     #[cfg(target_os = "macos")]
     #[tokio::test]

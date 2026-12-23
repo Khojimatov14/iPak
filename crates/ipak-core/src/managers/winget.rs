@@ -123,10 +123,14 @@ impl Adapter for Winget {
                     package(
                         "winget",
                         &row.id,
-                        &row.name,
+                        &row.id,
                         Some(&row.version),
                         "Development",
                     )
+                    .map(|mut item| {
+                        item.name = row.name;
+                        item
+                    })
                 })
                 .collect()
         })
@@ -230,20 +234,31 @@ fn parse_winget(text: &str) -> Result<Vec<WingetRow>, String> {
     let version = h.find("Version").unwrap();
     let available = h.find("Available");
     let source = h.find("Source");
+    let matched = h.find("Match");
+    let version_end = [available, source, matched]
+        .into_iter()
+        .flatten()
+        .min()
+        .unwrap_or(usize::MAX);
     if id >= version {
         return Err("Invalid WinGet columns".into());
     }
     let mut rows = vec![];
+    let mut data_rows = 0;
     for line in lines.iter().skip(header + 2) {
         if line.is_empty() {
             continue;
         }
+        if line.starts_with("<additional entries") {
+            continue;
+        }
+        data_rows += 1;
         let key = column(line, id, version);
         if validate_package(&key).is_err() {
             continue;
         }
         let name = column(line, 0, id);
-        let v = column(line, version, available.or(source).unwrap_or(usize::MAX));
+        let v = column(line, version, version_end);
         if v.is_empty() || v.contains(' ') {
             continue;
         }
@@ -256,6 +271,9 @@ fn parse_winget(text: &str) -> Result<Vec<WingetRow>, String> {
             version: v,
             available: new,
         });
+    }
+    if rows.is_empty() && data_rows > 0 {
+        return Err("WinGet returned no readable package rows".into());
     }
     Ok(rows)
 }
